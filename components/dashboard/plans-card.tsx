@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { cn, formatNumber } from "@/lib/utils";
+import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
+import { cn, formatNumber, formatProperCase } from "@/lib/utils";
 
 interface PlanItem {
   name: string;
@@ -19,20 +20,23 @@ interface PlansCardProps {
   className?: string;
 }
 
-const ELEVEN_MASK_FADE: React.CSSProperties = {
-  maskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
-  WebkitMaskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
-};
+const ELEVEN_DONUT_COLORS = [
+  "url(#elevenCoralSlice-plans)",
+  "#CFCFD4",
+  "#DCDCE1",
+  "#B8B8C0",
+  "#E4E4E7",
+  "#A1A1AA",
+];
 
-const ELEVEN_BAR_GRAY: React.CSSProperties = {
-  ...ELEVEN_MASK_FADE,
-  background: "linear-gradient(180deg, #CFCFD4 0%, #DCDCE1 100%)",
-};
-
-const ELEVEN_BAR_CORAL: React.CSSProperties = {
-  ...ELEVEN_MASK_FADE,
-  background: "linear-gradient(128deg, #D94E28 0%, #E6653D 34%, #F39776 52%, #DC542E 74%, #EA7A57 100%)",
-};
+const ELEVEN_DOT_COLORS = [
+  "#D94E28",
+  "#CFCFD4",
+  "#DCDCE1",
+  "#B8B8C0",
+  "#E4E4E7",
+  "#A1A1AA",
+];
 
 export function PlansCard({
   title = "Planes Contratados",
@@ -80,55 +84,66 @@ export function PlansCard({
         </div>
         <p className="text-[11px] font-mono text-neutral-500 mb-2">{subtitle}</p>
 
-        {/* ElevenLabs Silk-Fade Bars (replaces Donut) */}
-        <div className="w-full my-2">
+        {/* Minimalist Rounded Donut Chart with ElevenLabs Colors */}
+        <div className="relative w-full min-w-0 h-32 flex items-center justify-center my-1 overflow-hidden">
           {topPlans.length > 0 ? (
-            (() => {
-              const maxVal = Math.max(...topPlans.map((p) => p.value), 1);
-              return (
-                <div className="h-32 w-full pt-4 flex items-end justify-between gap-2 px-1">
-                  {topPlans.map((item, idx) => {
-                    const heightPct = Math.max(16, Math.round((item.value / maxVal) * 86));
-                    const isFirst = idx === 0;
-                    const isSelected = selectedPlan === item.name;
-                    const isHovered = hoveredIndex === idx;
-                    return (
-                      <div
-                        key={item.name}
-                        onClick={() => onSelectPlan && onSelectPlan(item.name)}
+            <>
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <defs>
+                    <linearGradient id="elevenCoralSlice-plans" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#D94E28" />
+                      <stop offset="50%" stopColor="#F39776" />
+                      <stop offset="100%" stopColor="#DC542E" />
+                    </linearGradient>
+                  </defs>
+                  <Pie
+                    data={topPlans}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={36}
+                    outerRadius={52}
+                    paddingAngle={4}
+                    cornerRadius={6}
+                    stroke="none"
+                    onClick={(entry) => {
+                      if (entry?.name && onSelectPlan) {
+                        onSelectPlan(entry.name);
+                      }
+                    }}
+                  >
+                    {topPlans.map((_, idx) => (
+                      <Cell
+                        key={`plan-cell-${idx}`}
+                        fill={ELEVEN_DONUT_COLORS[idx % ELEVEN_DONUT_COLORS.length]}
+                        opacity={hoveredIndex !== null && hoveredIndex !== idx ? 0.45 : 1}
+                        className="transition-opacity duration-200 cursor-pointer"
                         onMouseEnter={() => setHoveredIndex(idx)}
                         onMouseLeave={() => setHoveredIndex(null)}
-                        className="flex-1 h-full flex flex-col items-center justify-end gap-1 cursor-pointer group min-w-0"
-                      >
-                        <span
-                          className={cn(
-                            "text-[9px] font-mono leading-none whitespace-nowrap",
-                            isFirst || isSelected ? "text-[#D94E28] font-bold" : "text-neutral-500"
-                          )}
-                        >
-                          {item.percentage}%
-                        </span>
-                        <div
-                          className={cn(
-                            "w-full max-w-[34px] rounded-t-[6px] transition-all duration-200",
-                            isHovered && "brightness-95"
-                          )}
-                          style={{
-                            ...(isFirst || isSelected ? ELEVEN_BAR_CORAL : ELEVEN_BAR_GRAY),
-                            height: `${heightPct}%`,
-                          }}
-                        />
-                        <span className="text-[9px] font-mono text-neutral-500 truncate w-full text-center leading-tight">
-                          {item.name}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })()
+                      />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center select-none z-0">
+                <span className="text-[10px] font-mono text-neutral-400 leading-none">
+                  {activeItem ? activeItem.percentage + "%" : "Total"}
+                </span>
+                <span className="text-xs font-bold font-mono text-neutral-900 tracking-tight leading-tight mt-0.5">
+                  {formatNumber(activeItem ? activeItem.value : total)}
+                </span>
+                {activeItem && (
+                  <span className="text-[9px] font-sans text-neutral-500 truncate max-w-[70px] leading-tight">
+                    {formatProperCase(activeItem.name)}
+                  </span>
+                )}
+              </div>
+            </>
           ) : (
-            <div className="h-32 flex items-center justify-center text-xs font-mono text-neutral-400">
+            <div className="h-full flex items-center justify-center text-xs font-mono text-neutral-400">
               Sin datos
             </div>
           )}
@@ -157,10 +172,8 @@ export function PlansCard({
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={cn(
-                      "w-2 h-2 rounded-xs shrink-0",
-                      idx === 0 || isSelected ? "bg-[#D94E28]" : "bg-[#CFCFD4]"
-                    )}
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: ELEVEN_DOT_COLORS[idx % ELEVEN_DOT_COLORS.length] }}
                   />
                   <span className="truncate text-neutral-800 font-medium">
                     {item.name}

@@ -23,16 +23,16 @@ const CATEGORY_TABS: { id: CategoryFilter; label: string }[] = [
 const normKey = (str: string | null | undefined): string =>
   (str || "").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-// Sophisticated monochrome palette matching project aesthetic
+// ElevenLabs-inspired palette (coral accent for top performer, soft silver gradient scale for others)
 const DONUT_COLORS = [
-  "#171717", // Neutral 900
-  "#383838", // Neutral 800
-  "#525252", // Neutral 600
-  "#737373", // Neutral 500
-  "#8a8a8a", // Neutral 400
-  "#a3a3a3", // Neutral 400 soft
-  "#c4c4c4", // Neutral 300
-  "#e0e0e0", // Neutral 200
+  "url(#elevenCoralSlice-personal)",
+  "#CFCFD4",
+  "#DCDCE1",
+  "#B8B8C0",
+  "#E4E4E7",
+  "#A1A1AA",
+  "#D4D4D8",
+  "#EBEBEF",
 ];
 
 interface PersonalBreakdownCardProps {
@@ -745,69 +745,60 @@ export function PersonalBreakdownCard({
               </div>
             ) : (
               <>
-                {/* ElevenLabs Silk-Fade Bars (replaces Donut) */}
-                <div className="w-full my-1 shrink-0">
-                  {(() => {
-                    const barItems = pieChartData.slice(0, 6);
-                    const maxVal = Math.max(...barItems.map((b) => b.value), 1);
-                    const maskFade: React.CSSProperties = {
-                      maskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
-                      WebkitMaskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
-                    };
-                    return (
-                      <div className="h-32 w-full pt-4 flex items-end justify-between gap-1.5 px-1">
-                        {barItems.map((entry, idx) => {
-                          const heightPct = Math.max(16, Math.round((entry.value / maxVal) * 86));
-                          const isTop = idx === 0 && entry.normName !== "__OTROS__";
-                          const isSelected = selectedAdvisor && normKey(selectedAdvisor) === entry.normName;
-                          const isHovered = hoveredPieIndex === idx;
-                          const shortLabel =
-                            entry.normName === "__OTROS__"
-                              ? "Otros"
-                              : formatProperCase(entry.name).split(" ")[0];
-                          return (
-                            <div
-                              key={entry.normName || idx}
-                              onClick={() => {
-                                if (entry?.name && entry?.normName !== "__OTROS__" && onSelectAdvisor) {
-                                  onSelectAdvisor(entry.name);
-                                }
-                              }}
-                              onMouseEnter={() => setHoveredPieIndex(idx)}
-                              onMouseLeave={() => setHoveredPieIndex(null)}
-                              className="flex-1 h-full flex flex-col items-center justify-end gap-1 cursor-pointer group min-w-0"
-                            >
-                              <span
-                                className={cn(
-                                  "text-[9px] font-mono leading-none whitespace-nowrap",
-                                  isTop || isSelected ? "text-[#D94E28] font-bold" : "text-neutral-500"
-                                )}
-                              >
-                                {formatNumber(entry.value)}
-                              </span>
-                              <div
-                                className={cn(
-                                  "w-full max-w-[30px] rounded-t-[6px] transition-all duration-200",
-                                  isHovered && "brightness-95"
-                                )}
-                                style={{
-                                  ...maskFade,
-                                  background:
-                                    isTop || isSelected
-                                      ? "linear-gradient(128deg, #D94E28 0%, #E6653D 34%, #F39776 52%, #DC542E 74%, #EA7A57 100%)"
-                                      : "linear-gradient(180deg, #CFCFD4 0%, #DCDCE1 100%)",
-                                  height: `${heightPct}%`,
-                                }}
-                              />
-                              <span className="text-[9px] font-sans text-neutral-500 truncate w-full text-center leading-tight">
-                                {shortLabel}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })()}
+                {/* Donut Chart minimalista redondeado con colores ElevenLabs */}
+                <div className="relative w-full min-w-0 h-32 flex items-center justify-center my-0.5 overflow-hidden shrink-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <defs>
+                        <linearGradient id="elevenCoralSlice-personal" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor="#D94E28" />
+                          <stop offset="50%" stopColor="#F39776" />
+                          <stop offset="100%" stopColor="#DC542E" />
+                        </linearGradient>
+                      </defs>
+                      <Pie
+                        data={pieChartData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={36}
+                        outerRadius={52}
+                        paddingAngle={4}
+                        cornerRadius={6}
+                        stroke="none"
+                        onClick={(entry: any) => {
+                          if (entry?.name && entry?.normName !== "__OTROS__" && onSelectAdvisor) {
+                            onSelectAdvisor(entry.name);
+                          }
+                        }}
+                      >
+                        {pieChartData.map((entry, idx) => (
+                          <Cell
+                            key={`cell-${entry.normName || idx}`}
+                            fill={DONUT_COLORS[idx % DONUT_COLORS.length]}
+                            opacity={hoveredPieIndex !== null && hoveredPieIndex !== idx ? 0.4 : 1}
+                            className="transition-opacity duration-200 cursor-pointer"
+                            onMouseEnter={() => setHoveredPieIndex(idx)}
+                            onMouseLeave={() => setHoveredPieIndex(null)}
+                          />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+
+                  {/* Dynamic Center Label */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center select-none z-0">
+                    <span className="text-[10px] font-mono text-neutral-400 leading-none">
+                      {activePieItem ? `${activePieItem.percentage}%` : `${pctRepresented}%`}
+                    </span>
+                    <span className="text-xs font-bold font-mono text-neutral-900 tracking-tight leading-tight mt-0.5">
+                      {formatNumber(activePieItem ? activePieItem.value : totalMetricAdvisors)}
+                    </span>
+                    <span className="text-[9px] font-sans text-neutral-500 truncate max-w-[70px] leading-tight">
+                      {activePieItem ? formatProperCase(activePieItem.name) : "Asesores"}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Leyenda interactiva con porcentajes sobre el total */}
