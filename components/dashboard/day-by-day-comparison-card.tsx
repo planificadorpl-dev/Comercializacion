@@ -25,6 +25,21 @@ interface DayByDayComparisonCardProps {
   className?: string;
 }
 
+const ELEVEN_MASK_FADE: React.CSSProperties = {
+  maskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
+  WebkitMaskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
+};
+
+const ELEVEN_BAR_GRAY: React.CSSProperties = {
+  ...ELEVEN_MASK_FADE,
+  background: "linear-gradient(180deg, #CFCFD4 0%, #DCDCE1 100%)",
+};
+
+const ELEVEN_BAR_CORAL: React.CSSProperties = {
+  ...ELEVEN_MASK_FADE,
+  background: "linear-gradient(128deg, #D94E28 0%, #E6653D 34%, #F39776 52%, #DC542E 74%, #EA7A57 100%)",
+};
+
 export function DayByDayComparisonCard({
   installations = [],
   solicitudes = [],
@@ -241,11 +256,14 @@ export function DayByDayComparisonCard({
             <span>Corte d.{comparison.cutoffDay}</span>
             <span className="text-neutral-300">•</span>
             <span className="inline-flex items-center gap-1 text-neutral-900 font-medium">
-              <span className="w-2 h-2 rounded-full bg-neutral-900" />
+              <span
+                className="w-2.5 h-2.5 rounded-xs"
+                style={{ background: "linear-gradient(135deg, #D94E28 0%, #F39776 100%)" }}
+              />
               {monthB.slice(0, 3)}: {formatNumber(comparison.totalMonthBMTD)}
             </span>
             <span className="inline-flex items-center gap-1 text-neutral-500">
-              <span className="w-2 h-2 rounded-full bg-neutral-300" />
+              <span className="w-2.5 h-2.5 rounded-xs bg-[#CFCFD4]" />
               {monthA.slice(0, 3)}: {formatNumber(comparison.totalMonthAMTD)}
             </span>
             <span className="text-neutral-300">•</span>
@@ -312,35 +330,35 @@ export function DayByDayComparisonCard({
         </div>
       </div>
 
-      {/* Main Content: Clean Paired Bars (Daily or Cumulative) or Compact Table */}
+      {/* Main Content: ElevenLabs Silk-Fade Paired Bars (Daily or Cumulative) or Compact Table */}
       {displayMode !== "table" ? (
         <div className="relative pt-6 pb-2">
-          {/* Y-Axis Grid Lines */}
-          <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-neutral-400 font-mono">
+          {/* Subtle Dotted Reference Grid Lines */}
+          <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-neutral-400 font-mono pb-6">
             {yAxisTicks.map((tick, i) => (
-              <div
-                key={i}
-                className={cn(
-                  "flex items-center justify-between pb-1",
-                  i < yAxisTicks.length - 1 && "border-b border-neutral-100"
+              <div key={i} className="flex flex-col">
+                {i < yAxisTicks.length - 1 ? (
+                  <>
+                    <span className="text-[10px] text-neutral-400 mb-1 leading-none">
+                      {tick >= 1000 ? `${(tick / 1000).toFixed(1)}k` : tick}
+                    </span>
+                    <div className="w-full border-t border-dotted border-neutral-300/80" />
+                  </>
+                ) : (
+                  <div className="h-3" />
                 )}
-              >
-                <span className="w-7 text-right pr-1 font-mono">
-                  {tick >= 1000 ? `${(tick / 1000).toFixed(1)}k` : tick}
-                </span>
-                <span className="w-full border-t border-dashed border-neutral-200/70 ml-1" />
               </div>
             ))}
           </div>
 
-          {/* Breathable Paired Bars (Zero cluttered per-bar numbers; clean hover tooltip) */}
-          <div className="relative h-56 w-full pt-8 flex items-end justify-between pl-7 sm:pl-9 pr-1 sm:pr-2 z-10">
+          {/* Breathable ElevenLabs Paired Silk-Fade Bars */}
+          <div className="relative h-56 w-full pt-6 flex items-end justify-between pl-4 sm:pl-6 pr-1 sm:pr-2 z-10">
             {comparison.rows.map((row) => {
               const valA = isCumulative ? row.cumulativeA : row.valueA;
               const valB = isCumulative ? row.cumulativeB : row.valueB;
               const diffVal = isCumulative ? row.cumulativeDiff : row.diff;
-              const heightA = ceiling > 0 && valA > 0 ? Math.max(5, Math.round((valA / ceiling) * 88)) : 0;
-              const heightB = ceiling > 0 && valB > 0 ? Math.max(5, Math.round((valB / ceiling) * 88)) : 0;
+              const heightA = ceiling > 0 && valA > 0 ? Math.max(8, Math.round((valA / ceiling) * 88)) : 0;
+              const heightB = ceiling > 0 && valB > 0 ? Math.max(8, Math.round((valB / ceiling) * 88)) : 0;
               const isHovered = hoveredDay === row.day;
               const isSelected = selectedDate === row.dateStrB;
 
@@ -354,7 +372,7 @@ export function DayByDayComparisonCard({
                       onSelectDate(isSelected ? "" : row.dateStrB);
                     }
                   }}
-                  className="flex flex-col items-center gap-1.5 group cursor-pointer h-full justify-end relative flex-1 min-w-0 max-w-[36px] mx-[1px]"
+                  className="flex flex-col items-center gap-1.5 group cursor-pointer h-full justify-end relative flex-1 min-w-0 max-w-[40px] mx-[1px]"
                 >
                   {isHovered && (
                     <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-neutral-950 text-white font-mono text-[10px] px-2.5 py-1.5 rounded shadow-xl pointer-events-none whitespace-nowrap z-30 flex flex-col gap-0.5">
@@ -375,30 +393,25 @@ export function DayByDayComparisonCard({
                     </div>
                   )}
 
-                  <div className="w-full h-full flex items-end justify-center gap-[1px] sm:gap-0.5">
-                    {/* Month A (Base) */}
+                  <div className="w-full h-full flex items-end justify-center gap-[2px] sm:gap-1">
+                    {/* Month A (Base) Silver-Fade Bar */}
                     {valA > 0 ? (
                       <div
-                        style={{ height: `${heightA}%` }}
-                        className="flex-1 max-w-[10px] rounded-t-xs bg-neutral-300 group-hover:bg-neutral-400 transition-all duration-150"
+                        style={{ ...ELEVEN_BAR_GRAY, height: `${heightA}%` }}
+                        className="flex-1 max-w-[12px] rounded-t-[4px] sm:rounded-t-[5px] transition-all duration-200 group-hover:brightness-95"
                       />
                     ) : (
-                      <div className="flex-1 max-w-[10px] h-[2px] bg-neutral-200 rounded-xs" />
+                      <div className="flex-1 max-w-[12px] h-[2px] bg-neutral-200/70 rounded-xs" />
                     )}
 
-                    {/* Month B (Actual) */}
+                    {/* Month B (Actual) Coral-Silk Fade Bar */}
                     {valB > 0 ? (
                       <div
-                        style={{ height: `${heightB}%` }}
-                        className={cn(
-                          "flex-1 max-w-[10px] rounded-t-xs transition-all duration-150",
-                          isSelected
-                            ? "bg-black ring-2 ring-neutral-950 ring-offset-1"
-                            : "bg-neutral-900 group-hover:bg-black"
-                        )}
+                        style={{ ...ELEVEN_BAR_CORAL, height: `${heightB}%` }}
+                        className="flex-1 max-w-[12px] rounded-t-[4px] sm:rounded-t-[5px] transition-all duration-200 group-hover:brightness-95"
                       />
                     ) : (
-                      <div className="flex-1 max-w-[10px] h-[2px] bg-neutral-300 rounded-xs" />
+                      <div className="flex-1 max-w-[12px] h-[2px] bg-neutral-200/70 rounded-xs" />
                     )}
                   </div>
 
@@ -410,7 +423,7 @@ export function DayByDayComparisonCard({
                         ? "block"
                         : "hidden sm:block",
                       isSelected
-                        ? "text-black font-black underline decoration-neutral-900"
+                        ? "text-[#D94E28] font-bold underline decoration-[#D94E28] underline-offset-4"
                         : isHovered
                         ? "text-neutral-900 font-bold"
                         : "text-neutral-400 group-hover:text-neutral-700"

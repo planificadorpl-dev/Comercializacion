@@ -48,13 +48,7 @@ export function ConnectionTypeCard({
 
   const topItems = useMemo(() => {
     if (data.length === 0) {
-      return [
-        { name: "Instalación", value: 8043, percentage: 94 },
-        { name: "Mudanza", value: 427, percentage: 5 },
-        { name: "Empleado", value: 87, percentage: 1 },
-        { name: "Convenio", value: 18, percentage: 0 },
-        { name: "Exonerado", value: 12, percentage: 0 },
-      ];
+      return [];
     }
     const total = totalCount || data.reduce((sum, d) => sum + d.value, 0) || 1;
     // Show all significant categories up to 6 so Exonerado is always visible

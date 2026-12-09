@@ -59,6 +59,32 @@ const MONTH_ORDER_LIST = [
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
 ];
 
+// ElevenLabs-inspired silk bar styles with smooth vertical alpha dissolve into canvas
+const ELEVEN_MASK_FADE: React.CSSProperties = {
+  maskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
+  WebkitMaskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
+};
+
+const ELEVEN_BAR_GRAY: React.CSSProperties = {
+  ...ELEVEN_MASK_FADE,
+  background: "linear-gradient(180deg, #CFCFD4 0%, #DCDCE1 100%)",
+};
+
+const ELEVEN_BAR_SLATE: React.CSSProperties = {
+  ...ELEVEN_MASK_FADE,
+  background: "linear-gradient(180deg, #B8B8C0 0%, #CECED5 100%)",
+};
+
+const ELEVEN_BAR_ACTIVE_DARK: React.CSSProperties = {
+  ...ELEVEN_MASK_FADE,
+  background: "linear-gradient(135deg, #27272A 0%, #52525B 48%, #18181B 100%)",
+};
+
+const ELEVEN_BAR_CORAL: React.CSSProperties = {
+  ...ELEVEN_MASK_FADE,
+  background: "linear-gradient(128deg, #D94E28 0%, #E6653D 34%, #F39776 52%, #DC542E 74%, #EA7A57 100%)",
+};
+
 export function SalesTrendBarChart({
   title = "Rendimiento Mensual",
   subtitle = "Instalaciones registradas • Mensual",
@@ -338,11 +364,14 @@ export function SalesTrendBarChart({
 
                 <div className="flex items-center gap-4 text-[11px] font-mono">
                   <div className="flex items-center gap-1.5 text-neutral-500">
-                    <span className="w-2 h-2 rounded-full bg-neutral-300" />
+                    <span className="w-2.5 h-2.5 rounded-xs bg-[#CFCFD4]" />
                     <span>2025 ({formatNumber(full2025)})</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-neutral-900 font-medium">
-                    <span className="w-2 h-2 rounded-full bg-neutral-900" />
+                    <span
+                      className="w-2.5 h-2.5 rounded-xs"
+                      style={{ background: "linear-gradient(135deg, #D94E28 0%, #F39776 100%)" }}
+                    />
                     <span>2026 ({formatNumber(total2026)})</span>
                   </div>
                   {comparable2025 > 0 && (
@@ -354,27 +383,29 @@ export function SalesTrendBarChart({
                 </div>
               </div>
 
-              {/* Paired Bars Chart */}
+              {/* ElevenLabs Paired Silk-Fade Bars Chart */}
               <div className="relative pt-6 pb-2">
-                <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-neutral-400 font-mono">
+                <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-neutral-400 font-mono pb-6">
                   {yoyTicks.map((tick, i) => (
-                    <div
-                      key={i}
-                      className={cn(
-                        "flex items-center justify-between pb-1",
-                        i < yoyTicks.length - 1 && "border-b border-neutral-100"
+                    <div key={i} className="flex flex-col">
+                      {i < yoyTicks.length - 1 ? (
+                        <>
+                          <span className="text-[10px] text-neutral-400 mb-1 leading-none">
+                            {tick >= 1000 ? `${(tick / 1000).toFixed(1)}k` : tick}
+                          </span>
+                          <div className="w-full border-t border-dotted border-neutral-300/80" />
+                        </>
+                      ) : (
+                        <div className="h-3" />
                       )}
-                    >
-                      <span className="w-8">{tick >= 1000 ? `${(tick / 1000).toFixed(1)}k` : tick}</span>
-                      <span className="w-full border-t border-dashed border-neutral-200/70 ml-2" />
                     </div>
                   ))}
                 </div>
 
-                <div className="relative h-56 w-full pt-8 flex items-end justify-between pl-7 pr-2 sm:px-8 z-10">
+                <div className="relative h-56 w-full pt-6 flex items-end justify-between pl-2 pr-1 sm:px-6 z-10">
                   {yoyData.map((d, index) => {
-                    const h25 = d.value2025 > 0 ? Math.max(8, Math.round((d.value2025 / maxYoY) * 88)) : 2;
-                    const h26 = d.value2026 > 0 ? Math.max(8, Math.round((d.value2026 / maxYoY) * 88)) : 2;
+                    const h25 = d.value2025 > 0 ? Math.max(10, Math.round((d.value2025 / maxYoY) * 88)) : 2;
+                    const h26 = d.value2026 > 0 ? Math.max(10, Math.round((d.value2026 / maxYoY) * 88)) : 2;
                     const isSelected = Boolean(selectedMonth && selectedMonth.toLowerCase() === d.name.toLowerCase());
                     const base25 = d.isPartial2026 && typeof d.value2025Mtd === "number" ? d.value2025Mtd : d.value2025;
                     const diff = d.value2026 - base25;
@@ -405,26 +436,25 @@ export function SalesTrendBarChart({
                           </div>
                         )}
 
-                        <div className="w-full h-full flex items-end justify-center gap-0.5 sm:gap-1">
-                          {/* 2025 Bar */}
+                        <div className="w-full h-full flex items-end justify-center gap-[3px] sm:gap-1">
+                          {/* 2025 ElevenLabs Silver-Fade Bar */}
                           <div
-                            className="w-2.5 sm:w-3.5 md:w-4 rounded-t-xs bg-neutral-300 group-hover:bg-neutral-400 transition-all"
-                            style={{ height: `${h25}%` }}
+                            className="w-2.5 sm:w-3.5 md:w-4 rounded-t-[5px] transition-all duration-300 group-hover:brightness-95"
+                            style={{ ...ELEVEN_BAR_GRAY, height: `${h25}%` }}
                           />
-                          {/* 2026 Bar */}
+                          {/* 2026 ElevenLabs Coral-Silk Fade Bar */}
                           <div
-                            className={cn(
-                              "w-2.5 sm:w-3.5 md:w-4 rounded-t-xs bg-neutral-900 group-hover:bg-black transition-all",
-                              isSelected && "ring-2 ring-emerald-500 ring-offset-1"
-                            )}
-                            style={{ height: `${h26}%` }}
+                            className="w-2.5 sm:w-3.5 md:w-4 rounded-t-[5px] transition-all duration-300 group-hover:brightness-95"
+                            style={{ ...ELEVEN_BAR_CORAL, height: `${h26}%` }}
                           />
                         </div>
 
                         <span
                           className={cn(
                             "text-[10px] sm:text-[11px] font-mono transition-colors truncate",
-                            isSelected ? "text-emerald-700 font-bold" : "text-neutral-500 group-hover:text-neutral-900 font-medium"
+                            isSelected
+                              ? "text-[#D94E28] font-bold underline decoration-[#D94E28] underline-offset-4"
+                              : "text-neutral-500 group-hover:text-neutral-900 font-medium"
                           )}
                         >
                           {d.name.slice(0, 3)}
@@ -470,7 +500,10 @@ export function SalesTrendBarChart({
 
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5 text-[11px] font-mono text-neutral-600">
-                <span className="w-2 h-2 rounded-full bg-neutral-900" />
+                <span
+                  className="w-2.5 h-2.5 rounded-xs"
+                  style={{ background: "linear-gradient(135deg, #D94E28 0%, #F39776 100%)" }}
+                />
                 <span>Instalaciones</span>
               </div>
               <div className="flex items-center gap-1 text-[11px] font-sans">
@@ -482,39 +515,37 @@ export function SalesTrendBarChart({
             </div>
           </div>
 
-          {/* Clean Light Monochromatic Bar Chart (Monthly) */}
+          {/* ElevenLabs Silk-Fade Monthly Bar Chart */}
           <div className="relative pt-6 pb-2">
-            {/* Y-Axis Lines */}
-            <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-neutral-400 font-mono">
+            {/* Subtle Dotted Reference Lines (Labels above line, zero hard bottom border) */}
+            <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-neutral-400 font-mono pb-6">
               {yAxisTicks.map((tick, i) => (
-                <div
-                  key={i}
-                  className={cn(
-                    "flex items-center justify-between pb-1",
-                    i < yAxisTicks.length - 1 && "border-b border-neutral-100"
+                <div key={i} className="flex flex-col">
+                  {i < yAxisTicks.length - 1 ? (
+                    <>
+                      <span className="text-[10px] text-neutral-400 mb-1 leading-none">
+                        {tick >= 1000 ? `${(tick / 1000).toFixed(1)}k` : tick}
+                      </span>
+                      <div className="w-full border-t border-dotted border-neutral-300/80" />
+                    </>
+                  ) : (
+                    <div className="h-3" />
                   )}
-                >
-                  <span className="w-8">{tick >= 1000 ? `${(tick / 1000).toFixed(0)}k` : tick}</span>
-                  <span className="w-full border-t border-dashed border-neutral-200/70 ml-2" />
                 </div>
               ))}
             </div>
 
-            {/* Monochromatic Dark Gradient Bars */}
-            <div className="relative h-56 w-full pt-8 flex items-end justify-between px-3 sm:px-8 z-10">
+            {/* ElevenLabs Fading Bars */}
+            <div className="relative h-56 w-full pt-6 flex items-end justify-between pl-2 pr-1 sm:px-6 z-10">
               {displayData.map((d, index) => {
-                const heightPct = Math.max(12, Math.round((d.value / maxValue) * 88));
+                const heightPct = Math.max(16, Math.round((d.value / maxValue) * 90));
                 const isPeak = d.name === peakItem?.name;
-                const isSelected = selectedMonth === d.name;
-
-                // Step gradients
-                const gradientClass = isPeak
-                  ? "bg-gradient-to-t from-neutral-800 via-neutral-900 to-black shadow-sm border-t border-x border-neutral-900"
-                  : index < displayData.length / 3
-                  ? "bg-gradient-to-t from-neutral-200 via-neutral-300 to-neutral-400"
-                  : index < (displayData.length * 2) / 3
-                  ? "bg-gradient-to-t from-neutral-300 via-neutral-400 to-neutral-500"
-                  : "bg-gradient-to-t from-neutral-400 via-neutral-500 to-neutral-600";
+                const isSelected = Boolean(selectedMonth && selectedMonth.toLowerCase() === d.name.toLowerCase());
+                const barStyle = isPeak
+                  ? ELEVEN_BAR_CORAL
+                  : isSelected
+                  ? ELEVEN_BAR_ACTIVE_DARK
+                  : ELEVEN_BAR_GRAY;
 
                 return (
                   <div
@@ -522,39 +553,43 @@ export function SalesTrendBarChart({
                     onClick={() => handleMonthBarClick(d.name)}
                     onMouseEnter={() => setHoveredIdx(index)}
                     onMouseLeave={() => setHoveredIdx(null)}
-                    className="flex flex-col items-center gap-2 group cursor-pointer h-full justify-end relative flex-1 max-w-[56px] mx-0.5 sm:mx-1 transition-transform hover:-translate-y-0.5"
+                    className="flex flex-col items-center gap-2 group cursor-pointer h-full justify-end relative flex-1 max-w-[60px] mx-0.5 sm:mx-1 transition-transform duration-200 hover:-translate-y-0.5"
                     title={`Ver desglose día por día de ${d.name}`}
                   >
-                    {/* Peak Highlight Badge */}
+                    {/* Mobile peak value above narrow bar */}
                     {isPeak && (
-                      <div className="absolute -top-1 -translate-x-1/2 left-1/2 bg-neutral-900 border border-neutral-800 text-white font-mono text-[10px] sm:text-[11px] px-2 py-0.5 rounded shadow-md whitespace-nowrap tracking-tight z-20">
+                      <div className="sm:hidden absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] font-mono font-semibold text-[#D94E28] whitespace-nowrap z-20">
                         {formatNumber(d.value)}
                       </div>
                     )}
 
-                    {/* Hover tooltip for other bars */}
-                    {!isPeak && hoveredIdx === index && (
-                      <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-mono text-white bg-neutral-900 px-1.5 py-0.5 rounded shadow-sm pointer-events-none whitespace-nowrap z-20">
-                        {formatNumber(d.value)}{typeof d.subValue === "number" && d.subValue > 0 ? ` · ’25: ${formatNumber(d.subValue)}` : ""}
+                    {/* Hover tooltip */}
+                    {hoveredIdx === index && (
+                      <div className="absolute -top-7 left-1/2 -translate-x-1/2 text-[10px] font-mono text-white bg-neutral-950 px-2 py-0.5 rounded shadow-md pointer-events-none whitespace-nowrap z-30">
+                        {formatNumber(d.value)}
+                        {typeof d.subValue === "number" && d.subValue > 0 ? ` · ’25: ${formatNumber(d.subValue)}` : ""}
                       </div>
                     )}
 
                     <div
-                      className={cn(
-                        "w-5 sm:w-8 md:w-10 rounded-t-sm transition-all duration-200 group-hover:brightness-90 relative",
-                        gradientClass,
-                        isSelected && "ring-2 ring-emerald-500 ring-offset-1"
+                      className="w-6 sm:w-9 md:w-11 rounded-t-[7px] transition-all duration-300 group-hover:brightness-95 relative flex items-start justify-center pt-1.5"
+                      style={{ ...barStyle, height: `${heightPct}%` }}
+                    >
+                      {/* ElevenLabs Inner Frosted Capsule inside Peak Bar */}
+                      {isPeak && (
+                        <span className="hidden sm:inline-block bg-black/20 text-white/95 font-mono text-[9px] md:text-[10px] px-1.5 py-0.5 rounded-full leading-none tracking-tight">
+                          {formatNumber(d.value)}
+                        </span>
                       )}
-                      style={{ height: `${heightPct}%` }}
-                    />
+                    </div>
 
                     <span
                       className={cn(
                         "text-[10px] sm:text-[11px] font-mono transition-colors truncate max-w-full text-center",
                         isPeak
-                          ? "text-neutral-900 font-bold"
+                          ? "text-[#D94E28] font-bold"
                           : isSelected
-                          ? "text-emerald-700 font-bold"
+                          ? "text-neutral-950 font-bold underline decoration-neutral-900 underline-offset-4"
                           : "text-neutral-500 group-hover:text-neutral-900 font-medium"
                       )}
                     >
@@ -635,28 +670,28 @@ export function SalesTrendBarChart({
             </div>
           </div>
 
-          {/* Clean Light Monochromatic Day-by-Day Bar Chart */}
+          {/* ElevenLabs Silk-Fade Day-by-Day Bar Chart */}
           <div className="relative pt-6 pb-2">
-            {/* Y-Axis Grid Lines */}
-            <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-neutral-400 font-mono">
+            {/* Subtle Dotted Reference Lines */}
+            <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-neutral-400 font-mono pb-6">
               {dailyYAxisTicks.map((tick, i) => (
-                <div
-                  key={i}
-                  className={cn(
-                    "flex items-center justify-between pb-1",
-                    i < dailyYAxisTicks.length - 1 && "border-b border-neutral-100"
+                <div key={i} className="flex flex-col">
+                  {i < dailyYAxisTicks.length - 1 ? (
+                    <>
+                      <span className="text-[10px] text-neutral-400 mb-1 leading-none">{tick}</span>
+                      <div className="w-full border-t border-dotted border-neutral-300/80" />
+                    </>
+                  ) : (
+                    <div className="h-3" />
                   )}
-                >
-                  <span className="w-6 text-right pr-1 font-mono">{tick}</span>
-                  <span className="w-full border-t border-dashed border-neutral-200/70 ml-1" />
                 </div>
               ))}
             </div>
 
-            {/* Daily Average Reference Dashed Line */}
+            {/* Daily Average Reference Dotted Line */}
             {avgHeightPct > 0 && (
               <div
-                className="absolute left-7 right-0 border-t border-dashed border-neutral-400/70 pointer-events-none z-10 flex items-center justify-end pr-1"
+                className="absolute left-7 right-0 border-t border-dotted border-neutral-400/75 pointer-events-none z-10 flex items-center justify-end pr-1"
                 style={{ bottom: `calc(${avgHeightPct}% + 24px)` }}
               >
                 <span className="text-neutral-500 text-[9px] font-mono px-1 -translate-y-2.5">
@@ -666,22 +701,21 @@ export function SalesTrendBarChart({
             )}
 
             {/* 28 to 31 Day Bars Container */}
-            <div className="relative h-56 w-full pt-8 flex items-end justify-between pl-6 sm:pl-8 pr-1 sm:pr-2 z-10 overflow-hidden sm:overflow-x-visible">
+            <div className="relative h-56 w-full pt-6 flex items-end justify-between pl-4 sm:pl-6 pr-1 sm:pr-2 z-10 overflow-hidden sm:overflow-x-visible">
               {dailyBreakdown.days.map((dayPoint, index) => {
                 const heightPct = dayPoint.value > 0
-                  ? Math.max(8, Math.round((dayPoint.value / maxDailyValue) * 88))
+                  ? Math.max(10, Math.round((dayPoint.value / maxDailyValue) * 88))
                   : 0;
                 const isPeak = dayPoint.isPeak && dayPoint.value > 0;
                 const isSunday = dayPoint.dayName === "Dom";
                 const isZero = dayPoint.value === 0;
                 const isDaySelected = selectedDate === dayPoint.dateStr;
 
-                // Gradient styling for daily bars
-                const gradientClass = isPeak
-                  ? "bg-gradient-to-t from-neutral-900 via-neutral-950 to-black shadow-sm"
+                const dailyBarStyle = isPeak || isDaySelected
+                  ? ELEVEN_BAR_CORAL
                   : dayPoint.value >= dailyBreakdown.dailyAvg
-                  ? "bg-gradient-to-t from-neutral-500 via-neutral-600 to-neutral-700"
-                  : "bg-gradient-to-t from-neutral-300 via-neutral-400 to-neutral-500";
+                  ? ELEVEN_BAR_SLATE
+                  : ELEVEN_BAR_GRAY;
 
                 return (
                   <div
@@ -694,7 +728,7 @@ export function SalesTrendBarChart({
                     onMouseEnter={() => setHoveredDayIdx(index)}
                     onMouseLeave={() => setHoveredDayIdx(null)}
                     className={cn(
-                      "flex flex-col items-center gap-1 sm:gap-1.5 group cursor-pointer h-full justify-end relative flex-1 min-w-0 sm:min-w-[14px] sm:max-w-[28px] mx-[0.5px] sm:mx-[1px]",
+                      "flex flex-col items-center gap-1 sm:gap-1.5 group cursor-pointer h-full justify-end relative flex-1 min-w-0 sm:min-w-[14px] sm:max-w-[28px] mx-[0.5px] sm:mx-[1.5px]",
                       isZero && !dayPoint.isFuture && "cursor-default"
                     )}
                     title={
@@ -705,31 +739,31 @@ export function SalesTrendBarChart({
                   >
                     {/* Peak Highlight Badge */}
                     {isPeak && !isDaySelected && (
-                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-neutral-900 text-white font-mono text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap tracking-tight z-30">
+                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 text-[#D94E28] font-mono font-bold text-[9px] sm:text-[10px] whitespace-nowrap tracking-tight z-30">
                         {dayPoint.value}
                       </div>
                     )}
 
                     {/* Selected Day Badge */}
                     {isDaySelected && (
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-black text-white font-mono text-[9px] px-1.5 py-0.5 rounded shadow-md whitespace-nowrap tracking-tight z-30">
-                        ✓ {dayPoint.value}
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#D94E28] text-white font-mono text-[9px] px-1.5 py-0.5 rounded-full shadow-sm whitespace-nowrap tracking-tight z-30">
+                        {dayPoint.value}
                       </div>
                     )}
 
                     {/* Telemetry Hover Tooltip */}
-                    {!isPeak && !isDaySelected && hoveredDayIdx === index && dayPoint.value > 0 && (
-                      <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-neutral-950 text-white font-mono text-[10px] px-2.5 py-1.5 rounded shadow-xl border border-neutral-800 pointer-events-none whitespace-nowrap z-30 flex flex-col gap-0.5">
+                    {hoveredDayIdx === index && dayPoint.value > 0 && (
+                      <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-neutral-950 text-white font-mono text-[10px] px-2.5 py-1.5 rounded shadow-xl pointer-events-none whitespace-nowrap z-30 flex flex-col gap-0.5">
                         <div className="flex items-center gap-1.5 text-neutral-300 text-[9px]">
                           <span>{dayPoint.dayName}</span>
                           <span>•</span>
                           <span>{dayPoint.dateStr}</span>
                         </div>
                         <div className="font-bold text-white text-[11px] flex items-center gap-1">
-                          <span>{formatNumber(dayPoint.value)} instalaciones</span>
+                          <span>{formatNumber(dayPoint.value)} inst.</span>
                           <span className={cn(
                             "text-[9px] font-normal px-1 rounded",
-                            dayPoint.deltaVsAvgPercent >= 0 ? "bg-emerald-900/60 text-emerald-300" : "bg-neutral-800 text-neutral-400"
+                            dayPoint.deltaVsAvgPercent >= 0 ? "text-emerald-300" : "text-neutral-400"
                           )}>
                             {dayPoint.deltaVsAvgPercent >= 0 ? `+${dayPoint.deltaVsAvgPercent}%` : `${dayPoint.deltaVsAvgPercent}%`}
                           </span>
@@ -740,24 +774,20 @@ export function SalesTrendBarChart({
                     {/* Bar representation */}
                     {dayPoint.isFuture ? (
                       <div
-                        className="w-full rounded-t-xs border-b border-dashed border-neutral-300 h-1 opacity-50"
+                        className="w-full border-b border-dotted border-neutral-200 h-1 opacity-50"
                         title={`Día ${dayPoint.day}: Sin registros aún (mes en curso)`}
                       />
                     ) : isZero ? (
                       <div
                         className={cn(
                           "w-full rounded-xs transition-colors h-[2px]",
-                          isSunday ? "bg-neutral-200" : "bg-neutral-300"
+                          isSunday ? "bg-neutral-100" : "bg-neutral-200/70"
                         )}
                       />
                     ) : (
                       <div
-                        className={cn(
-                          "w-full rounded-t-xs transition-all duration-150 group-hover:brightness-90 relative",
-                          gradientClass,
-                          isDaySelected && "ring-2 ring-neutral-950 ring-offset-1 bg-black"
-                        )}
-                        style={{ height: `${heightPct}%` }}
+                        className="w-full rounded-t-[4px] sm:rounded-t-[5px] transition-all duration-200 group-hover:brightness-95 relative"
+                        style={{ ...dailyBarStyle, height: `${heightPct}%` }}
                       />
                     )}
 
@@ -766,10 +796,8 @@ export function SalesTrendBarChart({
                       className={cn(
                         "text-[8px] sm:text-[9px] font-mono transition-colors text-center leading-none",
                         dayPoint.day % 5 === 0 || dayPoint.day === 1 || isDaySelected || isPeak ? "block" : "hidden sm:block",
-                        isDaySelected
-                          ? "text-black font-black underline decoration-neutral-900"
-                          : isPeak
-                          ? "text-neutral-900 font-bold"
+                        isDaySelected || isPeak
+                          ? "text-[#D94E28] font-bold"
                           : hoveredDayIdx === index
                           ? "text-neutral-900 font-bold"
                           : isSunday

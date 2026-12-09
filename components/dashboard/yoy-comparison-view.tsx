@@ -223,16 +223,20 @@ export function YoYComparisonView({ rawData }: YoYComparisonViewProps) {
           </div>
         </div>
 
-        {/* Bar Chart: Comparativo por Zona (ElevenLabs-inspired soft vertical fade bars, mobile friendly) */}
+        {/* Bar Chart: Comparativo por Zona (ElevenLabs-inspired silk vertical fade bars, mobile friendly) */}
         <div className="border-t border-neutral-100 pt-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-neutral-900">Comparativo por Zona</h3>
             <div className="flex items-center gap-4 text-[11px] font-mono">
               <span className="inline-flex items-center gap-1.5 text-neutral-500">
-                <span className="w-2.5 h-2.5 rounded-xs bg-neutral-300 inline-block" /> 2025
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#CFCFD4] inline-block" /> 2025
               </span>
               <span className="inline-flex items-center gap-1.5 text-neutral-900 font-medium">
-                <span className="w-2.5 h-2.5 rounded-xs bg-gradient-to-t from-orange-400/70 to-orange-600 inline-block" /> 2026
+                <span
+                  className="w-2.5 h-2.5 rounded-xs inline-block"
+                  style={{ background: "linear-gradient(135deg, #D94E28 0%, #F39776 100%)" }}
+                />{" "}
+                2026
               </span>
             </div>
           </div>
@@ -243,57 +247,77 @@ export function YoYComparisonView({ rawData }: YoYComparisonViewProps) {
               1
             );
             const ticks = [Math.round(maxZ), Math.round(maxZ * 0.66), Math.round(maxZ * 0.33), 0];
+            const maskStyle: React.CSSProperties = {
+              maskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
+              WebkitMaskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
+            };
 
             return (
               <div className="relative pt-4 pb-2">
-                <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-neutral-400 font-mono">
+                <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-neutral-400 font-mono pb-10">
                   {ticks.map((t, i) => (
-                    <div key={i} className="flex items-center">
-                      <span className="w-8 text-right pr-2">{t >= 1000 ? `${(t / 1000).toFixed(1)}k` : t}</span>
-                      <span className="w-full border-t border-dotted border-neutral-200/80" />
+                    <div key={i} className="flex flex-col">
+                      {i < ticks.length - 1 ? (
+                        <>
+                          <span className="text-[10px] text-neutral-400 mb-1 leading-none">
+                            {t >= 1000 ? `${(t / 1000).toFixed(1)}k` : t}
+                          </span>
+                          <div className="w-full border-t border-dotted border-neutral-300/80" />
+                        </>
+                      ) : (
+                        <div className="h-3" />
+                      )}
                     </div>
                   ))}
                 </div>
 
-                <div className="relative h-64 w-full pt-6 flex items-end justify-between gap-2 sm:gap-5 pl-9 pr-1 z-10 overflow-x-auto no-scrollbar">
+                <div className="relative h-64 w-full pt-6 flex items-end justify-between gap-2 sm:gap-5 pl-2 pr-1 z-10 overflow-x-auto no-scrollbar">
                   {zoneComparisonData.map((z) => {
-                    const h25 = z.ventas2025 > 0 ? Math.max(8, Math.round((z.ventas2025 / maxZ) * 86)) : 2;
-                    const h26 = z.ventas2026 > 0 ? Math.max(8, Math.round((z.ventas2026 / maxZ) * 86)) : 2;
+                    const h25 = z.ventas2025 > 0 ? Math.max(10, Math.round((z.ventas2025 / maxZ) * 86)) : 2;
+                    const h26 = z.ventas2026 > 0 ? Math.max(10, Math.round((z.ventas2026 / maxZ) * 86)) : 2;
                     const diff = z.ventas2026 - z.ventas2025;
                     const pct = z.ventas2025 > 0 ? (diff / z.ventas2025) * 100 : 0;
 
                     return (
                       <div
                         key={z.zona}
-                        className="flex flex-col items-center gap-2 h-full justify-end flex-1 min-w-[54px] group"
+                        className="flex flex-col items-center gap-2 h-full justify-end flex-1 min-w-[56px] group"
                         title={`${z.zona}: 2026 (${formatNumber(z.ventas2026)}) vs 2025 (${formatNumber(z.ventas2025)})`}
                       >
-                        <div className="w-full h-full flex items-end justify-center gap-1.5">
-                          {/* 2025 Soft Fading Bar */}
-                          <div className="flex flex-col items-center justify-end h-full w-4 sm:w-6">
+                        <div className="w-full h-full flex items-end justify-center gap-1.5 sm:gap-2">
+                          {/* 2025 Soft Silver Silk-Fade Bar */}
+                          <div className="flex flex-col items-center justify-end h-full w-5 sm:w-8">
                             <span className="text-[9px] font-mono text-neutral-400 mb-1 hidden sm:block">
                               {formatNumber(z.ventas2025)}
                             </span>
                             <div
-                              style={{ height: `${h25}%` }}
-                              className="w-full rounded-t-md bg-gradient-to-t from-transparent via-neutral-200/80 to-neutral-300 transition-all duration-300"
+                              style={{
+                                ...maskStyle,
+                                background: "linear-gradient(180deg, #CFCFD4 0%, #DCDCE1 100%)",
+                                height: `${h25}%`,
+                              }}
+                              className="w-full rounded-t-[7px] transition-all duration-300 group-hover:brightness-95"
                             />
                           </div>
 
-                          {/* 2026 Highlighted ElevenLabs-style Fading Bar */}
-                          <div className="flex flex-col items-center justify-end h-full w-4 sm:w-6">
-                            <span className="text-[9px] font-mono font-semibold text-neutral-900 mb-1">
+                          {/* 2026 Highlighted ElevenLabs Coral-Silk Fade Bar */}
+                          <div className="flex flex-col items-center justify-end h-full w-5 sm:w-8">
+                            <span className="text-[9px] font-mono font-semibold text-[#D94E28] mb-1">
                               {formatNumber(z.ventas2026)}
                             </span>
                             <div
-                              style={{ height: `${h26}%` }}
-                              className="w-full rounded-t-md bg-gradient-to-t from-transparent via-orange-500/75 to-orange-600 transition-all duration-300 group-hover:brightness-95"
+                              style={{
+                                ...maskStyle,
+                                background: "linear-gradient(128deg, #D94E28 0%, #E6653D 34%, #F39776 52%, #DC542E 74%, #EA7A57 100%)",
+                                height: `${h26}%`,
+                              }}
+                              className="w-full rounded-t-[7px] transition-all duration-300 group-hover:brightness-95"
                             />
                           </div>
                         </div>
 
                         <div className="text-center leading-tight">
-                          <span className="text-[10px] sm:text-[11px] font-sans text-neutral-600 block truncate max-w-[74px]">
+                          <span className="text-[10px] sm:text-[11px] font-sans text-neutral-700 font-medium block truncate max-w-[78px]">
                             {z.zona}
                           </span>
                           {z.ventas2025 > 0 && (
