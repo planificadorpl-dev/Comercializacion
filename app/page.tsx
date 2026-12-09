@@ -1530,7 +1530,6 @@ export default function DashboardPage() {
               currentFilters={filters}
               availableYears={availableYears}
               latestYear={latestYear}
-              compareYearsLabel={availableYears.length >= 2 ? `${yoyChartCurrentYear} vs ${yoyChartPrevYear}` : undefined}
               options={{
                 advisors: options.advisors,
                 zones: options.zones,
@@ -1543,15 +1542,6 @@ export default function DashboardPage() {
               onDateChange={handleDateChange}
               onResetFilters={handleResetFilters}
               onOpenAdvisorConfig={() => setAdvisorConfigOpen(true)}
-              isComparingYears={trendViewMode === "yoyComparison"}
-              onToggleCompareYears={() => {
-                if (trendViewMode === "yoyComparison") {
-                  setTrendViewMode("monthly");
-                } else {
-                  setFilters((prev) => ({ ...prev, year: yoyChartCurrentYear }));
-                  setTrendViewMode("yoyComparison");
-                }
-              }}
             />
           </div>
           {/* ROW 0: KPI METRIC CARDS (Feathered reference dividers) */}

@@ -23,7 +23,6 @@ interface FilterCommandBarProps {
   currentFilters: FilterState;
   availableYears?: string[];
   latestYear?: string;
-  compareYearsLabel?: string;
   options: {
     advisors: string[];
     zones: string[];
@@ -36,22 +35,17 @@ interface FilterCommandBarProps {
   onDateChange: (type: "dateFrom" | "dateTo", value: string) => void;
   onResetFilters: () => void;
   onOpenAdvisorConfig?: () => void;
-  isComparingYears?: boolean;
-  onToggleCompareYears?: () => void;
 }
 
 export function FilterCommandBar({
   currentFilters,
   availableYears = [],
   latestYear,
-  compareYearsLabel,
   options,
   onFilterChange,
   onDateChange,
   onResetFilters,
   onOpenAdvisorConfig,
-  isComparingYears = false,
-  onToggleCompareYears,
 }: FilterCommandBarProps) {
   const [search, setSearch] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -317,11 +311,11 @@ export function FilterCommandBar({
         )}
       </div>
 
-      {/* Minimalist Dynamic Year & YoY Switcher */}
+      {/* Minimalist Dynamic Year Switcher */}
       <div className="flex items-center gap-2.5 text-xs shrink-0 px-1">
         <span className="text-neutral-400 text-[11px] hidden md:inline">Año:</span>
         {[...(availableYears.length > 0 ? availableYears : [defaultYr]), "ALL"].map((yr) => {
-          const active = !isComparingYears && (currentFilters.year || defaultYr) === yr;
+          const active = (currentFilters.year || defaultYr) === yr;
           return (
             <button
               key={yr}
@@ -338,24 +332,6 @@ export function FilterCommandBar({
             </button>
           );
         })}
-        {onToggleCompareYears && compareYearsLabel && (
-          <>
-            <span className="text-neutral-200 select-none">|</span>
-            <button
-              type="button"
-              onClick={onToggleCompareYears}
-              className={cn(
-                "transition-colors cursor-pointer py-1 whitespace-nowrap",
-                isComparingYears
-                  ? "text-neutral-950 font-semibold underline decoration-neutral-900 underline-offset-4"
-                  : "text-neutral-400 hover:text-neutral-800"
-              )}
-              title={`Comparar rendimiento mes a mes ${compareYearsLabel}`}
-            >
-              {compareYearsLabel}
-            </button>
-          </>
-        )}
       </div>
 
       {/* Date Filter Trigger */}
