@@ -41,9 +41,9 @@ export function KPICard({
   const dotGlowId = `${safeId}-dot-glow`;
   const lineGlowId = `${safeId}-line-glow`;
 
-  // ElevenLabs Marbled Coral (positive/active) & Silver Fade (decrease)
-  const color = isPositive ? "#D94E28" : "#9CA3AF";
-  const midColor = isPositive ? "#F39776" : "#CFCFD4";
+  // ElevenLabs Marbled Emerald (positive) & Marbled Coral (decrease)
+  const color = isPositive ? "#059669" : "#D94E28";
+  const midColor = isPositive ? "#6EE7B7" : "#F39776";
 
   // Data formatted for Recharts natural Area curve matching chart2
   const chartData = useMemo(() => {
@@ -198,7 +198,7 @@ export function KPICard({
             <span
               className={cn(
                 "font-semibold text-[10px] sm:text-[11px] shrink-0",
-                isPositive ? "text-[#D94E28]" : "text-neutral-500"
+                isPositive ? "text-emerald-600" : "text-[#D94E28]"
               )}
             >
               {trend.value}

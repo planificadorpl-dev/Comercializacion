@@ -97,7 +97,7 @@ function ZoneSparklineChart({
     }
   }, [history, zoneValue, isPositive]);
 
-  const midColor = isPositive ? "#F39776" : "#CFCFD4";
+  const midColor = isPositive ? "#6EE7B7" : "#F39776";
 
   return (
     <div className="h-10 sm:h-11 w-full min-w-0 overflow-hidden relative z-0">
@@ -197,8 +197,8 @@ export function SalesByRegionCard({
             : (d.history[d.history.length - 1] as any).value >= (d.history[d.history.length - 2] as any).value)
         : true;
 
-      const themeColor = isPositive ? "#D94E28" : "#9CA3AF";
-      const dotBg = isPositive ? "bg-[#D94E28]" : "bg-[#B8B8C0]";
+      const themeColor = isPositive ? "#059669" : "#D94E28";
+      const dotBg = isPositive ? "bg-emerald-500" : "bg-[#D94E28]";
 
       return {
         name: d.name,

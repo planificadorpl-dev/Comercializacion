@@ -65,8 +65,8 @@ export function TechniciansCard({
         : true;
 
       const pctOfTotal = Math.round((tech.value / total) * 100);
-      const themeColor = isPositive ? "#D94E28" : "#9CA3AF";
-      const midColor = isPositive ? "#F39776" : "#CFCFD4";
+      const themeColor = isPositive ? "#059669" : "#D94E28";
+      const midColor = isPositive ? "#6EE7B7" : "#F39776";
 
       return {
         ...tech,
@@ -230,7 +230,7 @@ export function TechniciansCard({
                       <span
                         className={cn(
                           "font-mono text-xs font-bold w-9 text-right shrink-0 ml-1.5",
-                          tech.isPositive ? "text-[#D94E28]" : "text-neutral-500"
+                          tech.isPositive ? "text-emerald-600" : "text-[#D94E28]"
                         )}
                       >
                         {tech.pctOfTotal}%
