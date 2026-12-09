@@ -48,8 +48,6 @@ export function AdvisorsAnalyticsView({
   const [selectedMonth, setSelectedMonth] = useState<string>(defaultMonth);
   const [selectedAdvisor, setSelectedAdvisor] = useState<string>("");
   const [activeSubTab, setActiveSubTab] = useState<"mom" | "annual" | "yoy">("mom");
-  const [showAllAdvisors, setShowAllAdvisors] = useState(false);
-  const [showAllZones, setShowAllZones] = useState(false);
 
   const dataActiveYear = useMemo(
     () => rawData.filter((d) => (d.anio || d.fecha?.slice(0, 4)) === effectiveYear),
@@ -263,62 +261,55 @@ export function AdvisorsAnalyticsView({
         </div>
       </div>
 
-      {/* Main Grid: Table Left (8 cols) + Zona-Sector Right (4 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 overflow-x-auto">
+      {/* Main Grid: Table Left (8 cols) + Zona-Sector Right (4 cols), equal height with internal vertical scroll */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-8 min-w-0">
           {activeSubTab === "mom" && (
             <div>
               <h3 className="text-sm font-semibold text-neutral-900 mb-1">
                 Comparativo por Mes — {selectedMonth} vs {prevMonth || "—"}
               </h3>
               <p className="text-[11px] font-mono text-neutral-500 mb-3">
-                Haz clic en un asesor para filtrar sus zonas y sectores
+                Haz clic en un asesor para filtrar sus zonas y sectores • Desliza para ver los {momRows.length}
               </p>
-              <table className="w-full text-left border-collapse text-xs font-mono">
-                <thead>
-                  <tr className="border-b border-neutral-200 text-[11px] text-neutral-500">
-                    <th className="py-2 pr-3 font-medium">Asesor</th>
-                    <th className="py-2 px-3 text-right font-medium">{prevMonth ? prevMonth.slice(0, 3) : "Ant."}</th>
-                    <th className="py-2 px-3 text-right font-medium text-neutral-900">{selectedMonth.slice(0, 3)}</th>
-                    <th className="py-2 px-3 text-right font-medium">Diferencia</th>
-                    <th className="py-2 pl-3 text-right font-medium">% Var.</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
-                  {(showAllAdvisors ? momRows : momRows.slice(0, 10)).map((r) => {
-                    const isSel = selectedAdvisor === r.name;
-                    return (
-                      <tr
-                        key={r.name}
-                        onClick={() => setSelectedAdvisor(isSel ? "" : r.name)}
-                        className={cn(
-                          "cursor-pointer transition-colors hover:bg-neutral-50",
-                          isSel && "bg-neutral-100 font-semibold"
-                        )}
-                      >
-                        <td className="py-2 pr-3 text-neutral-900 font-sans font-medium">{r.name}</td>
-                        <td className="py-2 px-3 text-right text-neutral-500">{formatNumber(r.prev)}</td>
-                        <td className="py-2 px-3 text-right text-neutral-950 font-semibold">{formatNumber(r.curr)}</td>
-                        <td className={cn("py-2 px-3 text-right font-medium", r.diff >= 0 ? "text-emerald-700" : "text-neutral-500")}>
-                          {r.diff > 0 ? `+${r.diff}` : r.diff}
-                        </td>
-                        <td className={cn("py-2 pl-3 text-right", r.diff >= 0 ? "text-emerald-700" : "text-neutral-500")}>
-                          {r.pct > 0 ? `+${r.pct.toFixed(1)}%` : `${r.pct.toFixed(1)}%`}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              {momRows.length > 10 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllAdvisors((v) => !v)}
-                  className="mt-2.5 text-xs font-mono text-neutral-500 hover:text-neutral-950 cursor-pointer transition-colors"
-                >
-                  {showAllAdvisors ? "Ver menos" : `Ver todos (${momRows.length})`}
-                </button>
-              )}
+              <div className="max-h-[380px] overflow-y-auto overflow-x-auto pr-1">
+                <table className="w-full text-left border-collapse text-xs font-mono">
+                  <thead className="sticky top-0 bg-white z-10">
+                    <tr className="border-b border-neutral-200 text-[11px] text-neutral-500">
+                      <th className="py-2 pr-3 font-medium">Asesor</th>
+                      <th className="py-2 px-3 text-right font-medium">{prevMonth ? prevMonth.slice(0, 3) : "Ant."}</th>
+                      <th className="py-2 px-3 text-right font-medium text-neutral-900">{selectedMonth.slice(0, 3)}</th>
+                      <th className="py-2 px-3 text-right font-medium">Diferencia</th>
+                      <th className="py-2 pl-3 text-right font-medium">% Var.</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100">
+                    {momRows.map((r) => {
+                      const isSel = selectedAdvisor === r.name;
+                      return (
+                        <tr
+                          key={r.name}
+                          onClick={() => setSelectedAdvisor(isSel ? "" : r.name)}
+                          className={cn(
+                            "cursor-pointer transition-colors hover:bg-neutral-50",
+                            isSel && "bg-neutral-100 font-semibold"
+                          )}
+                        >
+                          <td className="py-2 pr-3 text-neutral-900 font-sans font-medium">{r.name}</td>
+                          <td className="py-2 px-3 text-right text-neutral-500">{formatNumber(r.prev)}</td>
+                          <td className="py-2 px-3 text-right text-neutral-950 font-semibold">{formatNumber(r.curr)}</td>
+                          <td className={cn("py-2 px-3 text-right font-medium", r.diff >= 0 ? "text-emerald-700" : "text-neutral-500")}>
+                            {r.diff > 0 ? `+${r.diff}` : r.diff}
+                          </td>
+                          <td className={cn("py-2 pl-3 text-right", r.diff >= 0 ? "text-emerald-700" : "text-neutral-500")}>
+                            {r.pct > 0 ? `+${r.pct.toFixed(1)}%` : `${r.pct.toFixed(1)}%`}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
@@ -326,45 +317,38 @@ export function AdvisorsAnalyticsView({
             <div>
               <h3 className="text-sm font-semibold text-neutral-900 mb-1">Instalaciones Anual {effectiveYear}</h3>
               <p className="text-[11px] font-mono text-neutral-500 mb-3">
-                Matriz mensual consolidada por asesor
+                Matriz mensual consolidada • {annualMatrix.length} asesores
               </p>
-              <table className="w-full text-left border-collapse text-[11px] font-mono">
-                <thead>
-                  <tr className="border-b border-neutral-200 text-neutral-500">
-                    <th className="py-2 pr-2 font-medium">Asesor</th>
-                    {availableMonths.map((m) => (
-                      <th key={m} className="py-2 px-1.5 text-right font-medium">{m.slice(0, 3)}</th>
-                    ))}
-                    <th className="py-2 pl-2 text-right font-semibold text-neutral-900">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
-                  {(showAllAdvisors ? annualMatrix : annualMatrix.slice(0, 10)).map((r) => (
-                    <tr
-                      key={r.name}
-                      onClick={() => setSelectedAdvisor(selectedAdvisor === r.name ? "" : r.name)}
-                      className="cursor-pointer hover:bg-neutral-50 transition-colors"
-                    >
-                      <td className="py-1.5 pr-2 text-neutral-900 font-sans font-medium whitespace-nowrap">{r.name}</td>
+              <div className="max-h-[380px] overflow-y-auto overflow-x-auto pr-1">
+                <table className="w-full text-left border-collapse text-[11px] font-mono">
+                  <thead className="sticky top-0 bg-white z-10">
+                    <tr className="border-b border-neutral-200 text-neutral-500">
+                      <th className="py-2 pr-2 font-medium">Asesor</th>
                       {availableMonths.map((m) => (
-                        <td key={m} className={cn("py-1.5 px-1.5 text-right", r.monthsMap[m] ? "text-neutral-800" : "text-neutral-300")}>
-                          {r.monthsMap[m] || 0}
-                        </td>
+                        <th key={m} className="py-2 px-1.5 text-right font-medium">{m.slice(0, 3)}</th>
                       ))}
-                      <td className="py-1.5 pl-2 text-right font-bold text-neutral-950">{formatNumber(r.total)}</td>
+                      <th className="py-2 pl-2 text-right font-semibold text-neutral-900">Total</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {annualMatrix.length > 10 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllAdvisors((v) => !v)}
-                  className="mt-2.5 text-xs font-mono text-neutral-500 hover:text-neutral-950 cursor-pointer transition-colors"
-                >
-                  {showAllAdvisors ? "Ver menos" : `Ver todos (${annualMatrix.length})`}
-                </button>
-              )}
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100">
+                    {annualMatrix.map((r) => (
+                      <tr
+                        key={r.name}
+                        onClick={() => setSelectedAdvisor(selectedAdvisor === r.name ? "" : r.name)}
+                        className="cursor-pointer hover:bg-neutral-50 transition-colors"
+                      >
+                        <td className="py-1.5 pr-2 text-neutral-900 font-sans font-medium whitespace-nowrap">{r.name}</td>
+                        {availableMonths.map((m) => (
+                          <td key={m} className={cn("py-1.5 px-1.5 text-right", r.monthsMap[m] ? "text-neutral-800" : "text-neutral-300")}>
+                            {r.monthsMap[m] || 0}
+                          </td>
+                        ))}
+                        <td className="py-1.5 pl-2 text-right font-bold text-neutral-950">{formatNumber(r.total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
@@ -374,86 +358,72 @@ export function AdvisorsAnalyticsView({
                 Comparativo {effectiveCompareYear}–{effectiveYear} por Asesor
               </h3>
               <p className="text-[11px] font-mono text-neutral-500 mb-3">
-                Volumen acumulado {effectiveCompareYear} vs {effectiveYear}
+                Volumen acumulado {effectiveCompareYear} vs {effectiveYear} • {yoyAdvisorRows.length} asesores
               </p>
-              <table className="w-full text-left border-collapse text-xs font-mono">
-                <thead>
-                  <tr className="border-b border-neutral-200 text-[11px] text-neutral-500">
-                    <th className="py-2 pr-3 font-medium">Asesor</th>
-                    <th className="py-2 px-3 text-right font-medium">{effectiveCompareYear}</th>
-                    <th className="py-2 px-3 text-right font-medium text-neutral-900">{effectiveYear}</th>
-                    <th className="py-2 px-3 text-right font-medium">Diferencia</th>
-                    <th className="py-2 pl-3 text-right font-medium">% Crec.</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100">
-                  {(showAllAdvisors ? yoyAdvisorRows : yoyAdvisorRows.slice(0, 10)).map((r) => (
-                    <tr
-                      key={r.name}
-                      onClick={() => setSelectedAdvisor(selectedAdvisor === r.name ? "" : r.name)}
-                      className="cursor-pointer hover:bg-neutral-50 transition-colors"
-                    >
-                      <td className="py-2 pr-3 text-neutral-900 font-sans font-medium">{r.name}</td>
-                      <td className="py-2 px-3 text-right text-neutral-500">{formatNumber(r.prevY)}</td>
-                      <td className="py-2 px-3 text-right text-neutral-950 font-semibold">{formatNumber(r.currY)}</td>
-                      <td className={cn("py-2 px-3 text-right font-medium", r.diff >= 0 ? "text-emerald-700" : "text-[#D94E28]")}>
-                        {r.diff > 0 ? `+${formatNumber(r.diff)}` : formatNumber(r.diff)}
-                      </td>
-                      <td className={cn("py-2 pl-3 text-right", r.diff >= 0 ? "text-emerald-700" : "text-[#D94E28]")}>
-                        {r.pct > 0 ? `+${r.pct.toFixed(1)}%` : `${r.pct.toFixed(1)}%`}
-                      </td>
+              <div className="max-h-[380px] overflow-y-auto overflow-x-auto pr-1">
+                <table className="w-full text-left border-collapse text-xs font-mono">
+                  <thead className="sticky top-0 bg-white z-10">
+                    <tr className="border-b border-neutral-200 text-[11px] text-neutral-500">
+                      <th className="py-2 pr-3 font-medium">Asesor</th>
+                      <th className="py-2 px-3 text-right font-medium">{effectiveCompareYear}</th>
+                      <th className="py-2 px-3 text-right font-medium text-neutral-900">{effectiveYear}</th>
+                      <th className="py-2 px-3 text-right font-medium">Diferencia</th>
+                      <th className="py-2 pl-3 text-right font-medium">% Crec.</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {yoyAdvisorRows.length > 10 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllAdvisors((v) => !v)}
-                  className="mt-2.5 text-xs font-mono text-neutral-500 hover:text-neutral-950 cursor-pointer transition-colors"
-                >
-                  {showAllAdvisors ? "Ver menos" : `Ver todos (${yoyAdvisorRows.length})`}
-                </button>
-              )}
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100">
+                    {yoyAdvisorRows.map((r) => (
+                      <tr
+                        key={r.name}
+                        onClick={() => setSelectedAdvisor(selectedAdvisor === r.name ? "" : r.name)}
+                        className="cursor-pointer hover:bg-neutral-50 transition-colors"
+                      >
+                        <td className="py-2 pr-3 text-neutral-900 font-sans font-medium">{r.name}</td>
+                        <td className="py-2 px-3 text-right text-neutral-500">{formatNumber(r.prevY)}</td>
+                        <td className="py-2 px-3 text-right text-neutral-950 font-semibold">{formatNumber(r.currY)}</td>
+                        <td className={cn("py-2 px-3 text-right font-medium", r.diff >= 0 ? "text-emerald-700" : "text-[#D94E28]")}>
+                          {r.diff > 0 ? `+${formatNumber(r.diff)}` : formatNumber(r.diff)}
+                        </td>
+                        <td className={cn("py-2 pl-3 text-right", r.diff >= 0 ? "text-emerald-700" : "text-[#D94E28]")}>
+                          {r.pct > 0 ? `+${r.pct.toFixed(1)}%` : `${r.pct.toFixed(1)}%`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>
 
-        {/* Right: Zona - Sector */}
-        <div className="lg:col-span-4 lg:border-l lg:border-neutral-100 lg:pl-6">
+        {/* Right: Zona - Sector (aligned height with vertical scroll, zero empty gap) */}
+        <div className="lg:col-span-4 lg:border-l lg:border-neutral-100 lg:pl-6 min-w-0">
           <h3 className="text-sm font-semibold text-neutral-900 mb-1">
             Zona - Sector {selectedAdvisor ? `(${selectedAdvisor})` : ""}
           </h3>
           <p className="text-[11px] font-mono text-neutral-500 mb-3">
-            Top sectores en {selectedMonth} {effectiveYear}
+            Sectores en {selectedMonth} {effectiveYear} • {zoneSectorRows.length} registros
           </p>
-          <table className="w-full text-left border-collapse text-xs font-mono">
-            <thead>
-              <tr className="border-b border-neutral-200 text-[11px] text-neutral-500">
-                <th className="py-2 pr-2 font-medium">Zona</th>
-                <th className="py-2 px-2 font-medium">Sector</th>
-                <th className="py-2 pl-2 text-right font-medium">Inst.</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100">
-              {(showAllZones ? zoneSectorRows : zoneSectorRows.slice(0, 8)).map((row, idx) => (
-                <tr key={`${row.zona}-${row.sector}-${idx}`} className="hover:bg-neutral-50/60">
-                  <td className="py-1.5 pr-2 text-neutral-500 font-sans truncate max-w-[110px]">{row.zona}</td>
-                  <td className="py-1.5 px-2 text-neutral-900 font-sans truncate max-w-[140px]">{row.sector}</td>
-                  <td className="py-1.5 pl-2 text-right font-semibold text-neutral-950">{formatNumber(row.count)}</td>
+          <div className="max-h-[380px] overflow-y-auto pr-1">
+            <table className="w-full text-left border-collapse text-xs font-mono">
+              <thead className="sticky top-0 bg-white z-10">
+                <tr className="border-b border-neutral-200 text-[11px] text-neutral-500">
+                  <th className="py-2 pr-2 font-medium">Zona</th>
+                  <th className="py-2 px-2 font-medium">Sector</th>
+                  <th className="py-2 pl-2 text-right font-medium">Inst.</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {zoneSectorRows.length > 8 && (
-            <button
-              type="button"
-              onClick={() => setShowAllZones((v) => !v)}
-              className="mt-2.5 text-xs font-mono text-neutral-500 hover:text-neutral-950 cursor-pointer transition-colors"
-            >
-              {showAllZones ? "Ver menos" : `Ver todos (${zoneSectorRows.length})`}
-            </button>
-          )}
+              </thead>
+              <tbody className="divide-y divide-neutral-100">
+                {zoneSectorRows.map((row, idx) => (
+                  <tr key={`${row.zona}-${row.sector}-${idx}`} className="hover:bg-neutral-50/60">
+                    <td className="py-2 pr-2 text-neutral-500 font-sans truncate max-w-[110px]">{row.zona}</td>
+                    <td className="py-2 px-2 text-neutral-900 font-sans truncate max-w-[140px]">{row.sector}</td>
+                    <td className="py-2 pl-2 text-right font-semibold text-neutral-950">{formatNumber(row.count)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
