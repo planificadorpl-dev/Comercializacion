@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { cn, formatNumber, formatProperCase } from "@/lib/utils";
+import { useVisionChartTheme } from "@/lib/vision-theme";
 
 interface StatusItem {
   name: string;
@@ -48,6 +49,15 @@ export function ConnectionTypeCard({
   className,
 }: ConnectionTypeCardProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const chartTheme = useVisionChartTheme();
+  const donutColors = useMemo(
+    () => ["url(#elevenCoralSlice-conn)", ...chartTheme.neutralPalette],
+    [chartTheme.neutralPalette]
+  );
+  const dotColors = useMemo(
+    () => [chartTheme.orangeAccent, ...chartTheme.neutralPalette],
+    [chartTheme.orangeAccent, chartTheme.neutralPalette]
+  );
 
   const topItems = useMemo(() => {
     if (data.length === 0) {
@@ -113,7 +123,7 @@ export function ConnectionTypeCard({
                     {topItems.map((_, idx) => (
                       <Cell
                         key={`cell-${idx}`}
-                        fill={ELEVEN_DONUT_COLORS[idx % ELEVEN_DONUT_COLORS.length]}
+                        fill={donutColors[idx % donutColors.length]}
                         opacity={hoveredIndex !== null && hoveredIndex !== idx ? 0.45 : 1}
                         className="transition-opacity duration-200 cursor-pointer"
                         onMouseEnter={() => setHoveredIndex(idx)}
@@ -170,7 +180,7 @@ export function ConnectionTypeCard({
                   <span
                     className="w-2.5 h-2.5 rounded-full shrink-0 transition-transform"
                     style={{
-                      backgroundColor: ELEVEN_DOT_COLORS[idx % ELEVEN_DOT_COLORS.length],
+                      backgroundColor: dotColors[idx % dotColors.length],
                       transform: isHovered ? "scale(1.2)" : "scale(1)",
                     }}
                   />

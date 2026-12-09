@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useVisionChartTheme } from "@/lib/vision-theme";
 
 interface YoYComparisonViewProps {
   rawData: Installation[];
@@ -26,6 +27,7 @@ interface YoYComparisonViewProps {
 }
 
 export function YoYComparisonView({ rawData, availableYears = [] }: YoYComparisonViewProps) {
+  const chartTheme = useVisionChartTheme();
   const detectedYears = useMemo(() => {
     if (availableYears.length > 0) return availableYears;
     const set = new Set(
@@ -162,7 +164,7 @@ export function YoYComparisonView({ rawData, availableYears = [] }: YoYCompariso
                 <span className="underline decoration-neutral-300 underline-offset-4">{yearBase}</span>
                 <ChevronDown className="w-3 h-3 text-neutral-400" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-[6rem] p-1 bg-white border border-neutral-200 shadow-md rounded-lg font-mono text-xs z-50">
+              <DropdownMenuContent align="end" className="vision-popover min-w-[6rem] p-1 bg-white border border-neutral-200 shadow-md rounded-lg font-mono text-xs z-50">
                 {selectableYears.map((yr) => (
                   <DropdownMenuItem
                     key={yr}
@@ -183,7 +185,7 @@ export function YoYComparisonView({ rawData, availableYears = [] }: YoYCompariso
                 <span className="underline decoration-neutral-900 underline-offset-4">{yearCurrent}</span>
                 <ChevronDown className="w-3 h-3 text-neutral-400" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-[6rem] p-1 bg-white border border-neutral-200 shadow-md rounded-lg font-mono text-xs z-50">
+              <DropdownMenuContent align="end" className="vision-popover min-w-[6rem] p-1 bg-white border border-neutral-200 shadow-md rounded-lg font-mono text-xs z-50">
                 {selectableYears.map((yr) => (
                   <DropdownMenuItem
                     key={yr}
@@ -207,7 +209,7 @@ export function YoYComparisonView({ rawData, availableYears = [] }: YoYCompariso
                 </span>
                 <ChevronDown className="w-3 h-3 text-neutral-400" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-[10rem] p-1 bg-white border border-neutral-200 shadow-md rounded-lg font-mono text-xs z-50">
+              <DropdownMenuContent align="end" className="vision-popover min-w-[10rem] p-1 bg-white border border-neutral-200 shadow-md rounded-lg font-mono text-xs z-50">
                 <DropdownMenuItem
                   onClick={() => setSelectedMonth("ALL")}
                   className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer"
@@ -274,20 +276,16 @@ export function YoYComparisonView({ rawData, availableYears = [] }: YoYCompariso
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={lineChartData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#737373" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: "#737373" }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.gridStroke} vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fill: chartTheme.axisTick }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 10, fill: chartTheme.axisTick }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0a0a0a",
-                    border: "none",
-                    borderRadius: "6px",
-                    fontSize: "11px",
-                    color: "#fff",
-                  }}
+                  contentStyle={chartTheme.tooltipContentStyle}
+                  itemStyle={chartTheme.tooltipItemStyle}
+                  labelStyle={chartTheme.tooltipLabelStyle}
                 />
-                <Line type="monotone" dataKey="ventasBase" name={yearBase} stroke="#a3a3a3" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="ventasCurrent" name={yearCurrent} stroke="#059669" strokeWidth={2.5} dot={{ r: 2.5 }} />
+                <Line type="monotone" dataKey="ventasBase" name={yearBase} stroke={chartTheme.lineBaseStroke} strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="ventasCurrent" name={yearCurrent} stroke={chartTheme.emeraldAccent} strokeWidth={2.5} dot={{ r: 2.5 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -299,7 +297,7 @@ export function YoYComparisonView({ rawData, availableYears = [] }: YoYCompariso
             <h3 className="text-sm font-semibold text-neutral-900">Comparativo por Zona</h3>
             <div className="flex items-center gap-4 text-[11px] font-mono">
               <span className="inline-flex items-center gap-1.5 text-neutral-500">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#CFCFD4] inline-block" /> {yearBase}
+                <span className="w-2.5 h-2.5 rounded-xs inline-block" style={{ backgroundColor: chartTheme.dotGrayColor }} /> {yearBase}
               </span>
               <span className="inline-flex items-center gap-1.5 text-neutral-900 font-medium">
                 <span
@@ -361,7 +359,7 @@ export function YoYComparisonView({ rawData, availableYears = [] }: YoYCompariso
                             <div
                               style={{
                                 ...maskStyle,
-                                background: "linear-gradient(180deg, #CFCFD4 0%, #DCDCE1 100%)",
+                                background: chartTheme.barGrayGradient,
                                 height: `${hBase}%`,
                               }}
                               className="w-full rounded-t-[7px] transition-all duration-300 group-hover:brightness-95"

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useUser } from "@/components/providers/user-provider";
+import { VisionControls } from "@/components/ui/vision-controls";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
 
 export default function LoginPage() {
@@ -40,7 +41,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFDFD] flex flex-col justify-center items-center px-6 py-12 select-none">
+    <div className="min-h-screen bg-[#FDFDFD] flex flex-col justify-center items-center px-6 py-12 select-none relative">
+      <div className="absolute top-4 right-5">
+        <VisionControls variant="popover" />
+      </div>
       <div className="w-full max-w-xs space-y-7">
         {/* Brand header */}
         <div className="space-y-1.5 text-center">

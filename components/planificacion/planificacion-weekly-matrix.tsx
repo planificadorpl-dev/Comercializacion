@@ -91,7 +91,7 @@ export function PlanificacionWeeklyMatrix({
                 {/* Columna de Asesor */}
                 <td
                   onClick={() => onSelectAdvisor?.(adv.name)}
-                  className="py-3 px-3 sticky left-0 bg-[#FBFBFB] group-hover:bg-[#F8F8F8] z-10 cursor-pointer"
+                  className="py-3 px-3 sticky left-0 bg-[#FBFBFB] group-hover:bg-neutral-50 z-10 cursor-pointer"
                 >
                   <div className="flex flex-col min-w-0 pr-2">
                     <span className={cn("truncate", isSelected ? "font-bold text-neutral-950" : "text-neutral-900")}>

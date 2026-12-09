@@ -99,7 +99,7 @@ export function EvaluacionDropdown<T extends string>({
       {open && (
         <div
           className={cn(
-            "absolute mt-1.5 min-w-[180px] max-w-[calc(100vw-24px)] bg-white rounded-lg shadow-xl border border-neutral-200/80 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100",
+            "vision-popover absolute mt-1.5 min-w-[180px] max-w-[calc(100vw-24px)] bg-white rounded-lg shadow-xl border border-neutral-200/80 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100",
             resolvedAlign === "right" ? "right-0 left-auto" : "left-0"
           )}
         >

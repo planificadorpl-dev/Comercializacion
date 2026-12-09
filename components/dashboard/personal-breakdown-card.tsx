@@ -6,6 +6,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { cn, formatNumber, formatProperCase } from "@/lib/utils";
 import { Installation, Solicitud, PlanificacionRecord, fetchPlanificacionData, MONTH_ORDER } from "@/lib/dashboard-data";
 import { AdvisorType } from "@/lib/normalization";
+import { useVisionChartTheme } from "@/lib/vision-theme";
 
 export type MetricType = "instalaciones" | "solicitudes";
 export type CategoryFilter = "all" | AdvisorType | "excolaborador";
@@ -54,6 +55,15 @@ export function PersonalBreakdownCard({
   activeYear = "2026",
   className,
 }: PersonalBreakdownCardProps) {
+  const chartTheme = useVisionChartTheme();
+  const donutColors = useMemo(
+    () => ["url(#elevenCoralSlice-personal)", ...chartTheme.neutralPalette, "#D4D4D8", "#EBEBEF"],
+    [chartTheme.neutralPalette]
+  );
+  const dotColors = useMemo(
+    () => [chartTheme.orangeAccent, ...chartTheme.neutralPalette, "#D4D4D8", "#EBEBEF"],
+    [chartTheme.orangeAccent, chartTheme.neutralPalette]
+  );
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("comercial");
   const [activeMetric, setActiveMetric] = useState<MetricType>("instalaciones");
   const [viewMode, setViewMode] = useState<"lista" | "torta">("torta");
@@ -776,7 +786,7 @@ export function PersonalBreakdownCard({
                         {pieChartData.map((entry, idx) => (
                           <Cell
                             key={`cell-${entry.normName || idx}`}
-                            fill={DONUT_COLORS[idx % DONUT_COLORS.length]}
+                            fill={donutColors[idx % donutColors.length]}
                             opacity={hoveredPieIndex !== null && hoveredPieIndex !== idx ? 0.4 : 1}
                             className="transition-opacity duration-200 cursor-pointer"
                             onMouseEnter={() => setHoveredPieIndex(idx)}
@@ -835,7 +845,7 @@ export function PersonalBreakdownCard({
                           <span
                             className="w-2 h-2 rounded-full shrink-0 transition-transform"
                             style={{
-                              backgroundColor: DONUT_COLORS[idx % DONUT_COLORS.length],
+                              backgroundColor: dotColors[idx % dotColors.length],
                               transform: isHovered ? "scale(1.25)" : "scale(1)",
                             }}
                           />

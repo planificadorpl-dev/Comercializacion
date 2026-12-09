@@ -14,6 +14,7 @@ import {
 } from "recharts";
 
 import { cn } from "@/lib/utils";
+import { useVisionChartTheme } from "@/lib/vision-theme";
 
 export interface PointsChartDataPoint {
   date: string;
@@ -78,6 +79,15 @@ export function PointsChart({
   className,
   ...props
 }: PointsChartProps) {
+  const chartTheme = useVisionChartTheme();
+  const lineColor =
+    chartTheme.visionTheme === "dark"
+      ? "#F4F3EE"
+      : chartTheme.visionTheme === "warm"
+      ? "#141210"
+      : chartTheme.visionTheme === "elevenlabs"
+      ? "#000000"
+      : "#171717";
   const yDomain = React.useMemo<[number, number]>(() => {
     const values = [
       ...data.map((item) => item.total),
@@ -111,18 +121,18 @@ export function PointsChart({
             data={data}
             margin={{ top: 12, right: 12, left: 0, bottom: 4 }}
           >
-            <CartesianGrid stroke="#e5e5e5" strokeDasharray="3 3" />
+            <CartesianGrid stroke={chartTheme.gridStroke} strokeDasharray="3 3" />
             <XAxis
               dataKey="date"
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#737373", fontSize: 11 }}
+              tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
               domain={yDomain}
-              tick={{ fill: "#737373", fontSize: 11 }}
+              tick={{ fill: chartTheme.axisTick, fontSize: 11 }}
               tickFormatter={formatValue}
               width={48}
               label={
@@ -131,7 +141,7 @@ export function PointsChart({
                       value: yAxisLabel,
                       angle: -90,
                       position: "insideLeft",
-                      fill: "#737373",
+                      fill: chartTheme.axisTick,
                       fontSize: 11,
                       dx: -14,
                     }
@@ -162,13 +172,13 @@ export function PointsChart({
               />
             ))}
             <Tooltip
-              cursor={{ stroke: "#171717", strokeDasharray: "4 4" }}
+              cursor={{ stroke: lineColor, strokeDasharray: "4 4" }}
               content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null;
                 const row = payload[0].payload as PointsChartDataPoint;
                 const changePrefix = row.change > 0 ? "+" : "";
                 return (
-                  <div className="bg-white text-neutral-900 rounded-lg border border-neutral-200 px-3 py-2 text-xs shadow-md font-mono">
+                  <div className="vision-popover bg-white text-neutral-900 rounded-lg border border-neutral-200 px-3 py-2 text-xs shadow-md font-mono">
                     <p className="text-neutral-500 mb-1">{label}</p>
                     <p className="font-semibold tabular-nums text-neutral-900">
                       Total {formatValue(row.total)}
@@ -184,10 +194,10 @@ export function PointsChart({
             <Line
               type="monotone"
               dataKey="total"
-              stroke="#171717"
+              stroke={lineColor}
               strokeWidth={2}
               connectNulls
-              dot={{ r: 3, fill: "#171717" }}
+              dot={{ r: 3, fill: lineColor }}
               activeDot={{ r: 5 }}
             />
           </LineChart>

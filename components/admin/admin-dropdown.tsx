@@ -98,7 +98,7 @@ export function AdminDropdown<T extends string>({
       {open && (
         <div
           className={cn(
-            "absolute mt-1.5 min-w-[170px] max-w-[280px] bg-white rounded-lg shadow-xl border border-neutral-200/80 py-1 z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col",
+            "vision-popover absolute mt-1.5 min-w-[170px] max-w-[280px] bg-white rounded-lg shadow-xl border border-neutral-200/80 py-1 z-50 animate-in fade-in zoom-in-95 duration-100 flex flex-col",
             align === "right" ? "right-0 left-auto" : "left-0"
           )}
         >

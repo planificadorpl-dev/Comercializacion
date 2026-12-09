@@ -156,7 +156,7 @@ function CustomDropdown<T extends string>({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1 min-w-[150px] max-w-[240px] bg-white/95 backdrop-blur-md border border-neutral-150 shadow-[0_8px_24px_-4px_rgba(0,0,0,0.06)] rounded-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 max-h-56 overflow-y-auto">
+        <div className="vision-popover absolute right-0 top-full mt-1 min-w-[150px] max-w-[240px] bg-white/95 backdrop-blur-md border border-neutral-150 shadow-[0_8px_24px_-4px_rgba(0,0,0,0.06)] rounded-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100 max-h-56 overflow-y-auto">
           {options.map((opt) => {
             const isSelected = opt.value === value;
             return (
@@ -827,7 +827,7 @@ export function AdvisorConfigModal({
       />
 
       {/* Modal Container: Clean, Minimalist, Frameless Vercel-like Aesthetic */}
-      <div className="relative bg-white border border-neutral-200/80 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col z-10 overflow-hidden font-sans">
+      <div className="vision-popover relative bg-white border border-neutral-200/80 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col z-10 overflow-hidden font-sans">
         
         {/* Header: Pure Typography & Micro Action */}
         <div className="px-6 pt-6 pb-4 border-b border-neutral-100 flex items-start justify-between">

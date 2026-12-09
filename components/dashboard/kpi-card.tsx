@@ -3,6 +3,7 @@
 import { useId, useMemo } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip } from "recharts";
 import { cn, formatNumber } from "@/lib/utils";
+import { useVisionChartTheme } from "@/lib/vision-theme";
 
 export interface KPISparklineItem {
   label: string;
@@ -30,6 +31,7 @@ export function KPICard({
   className,
   sparklineData,
 }: KPICardProps) {
+  const chartTheme = useVisionChartTheme();
   const isPositive = trend?.isPositive ?? true;
   const rawId = useId();
   const safeId = useMemo(
@@ -42,7 +44,7 @@ export function KPICard({
   const lineGlowId = `${safeId}-line-glow`;
 
   // ElevenLabs Marbled Emerald (positive) & Marbled Coral (decrease)
-  const color = isPositive ? "#059669" : "#D94E28";
+  const color = isPositive ? chartTheme.emeraldAccent : chartTheme.orangeAccent;
   const midColor = isPositive ? "#6EE7B7" : "#F39776";
 
   // Data formatted for Recharts natural Area curve matching chart2
@@ -161,7 +163,7 @@ export function KPICard({
                 if (!active || !payload?.length) return null;
                 const row = payload[0].payload;
                 return (
-                  <div className="bg-white/95 backdrop-blur-xs text-neutral-900 rounded-md border border-neutral-200/90 px-2 py-0.5 text-[10px] font-mono shadow-md z-50">
+                  <div className="vision-popover bg-white/95 backdrop-blur-xs text-neutral-900 rounded-md border border-neutral-200/90 px-2 py-0.5 text-[10px] font-mono shadow-md z-50">
                     <span className="text-neutral-500 mr-1.5">{row.step}:</span>
                     <span className="font-semibold tabular-nums text-neutral-900">
                       {formatNumber(row.value)}
@@ -183,7 +185,7 @@ export function KPICard({
               activeDot={{
                 r: 3.5,
                 strokeWidth: 1.5,
-                stroke: "#ffffff",
+                stroke: chartTheme.canvasBg,
                 fill: color,
               }}
             />

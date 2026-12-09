@@ -150,7 +150,7 @@ export function ComparisonModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white border border-neutral-200 rounded-xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden font-sans">
+      <div className="vision-popover bg-white border border-neutral-200 rounded-xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden font-sans">
         {/* MODAL HEADER */}
         <header className="px-3 sm:px-6 py-3 border-b border-neutral-200 flex items-center justify-between bg-white shrink-0">
           <div className="flex items-center gap-3">

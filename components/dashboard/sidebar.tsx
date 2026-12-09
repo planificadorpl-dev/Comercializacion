@@ -8,6 +8,7 @@ import { useAsesor } from "@/components/providers/asesor-provider";
 import { useSidebar } from "@/components/providers/sidebar-provider";
 import { useUser } from "@/components/providers/user-provider";
 import { useModules } from "@/components/providers/modules-provider";
+import { VisionControls } from "@/components/ui/vision-controls";
 
 interface SidebarProps {
   advisorsCount?: number;
@@ -200,7 +201,7 @@ export function Sidebar({
         <div className="flex flex-col h-full justify-between">
           <div>
             {/* Workspace Brand Logo & Sleek Collapse Toggle */}
-            <div className="h-12 flex items-center justify-between relative bg-[#FDFDFD] px-4 sm:px-5">
+            <div className="sidebar-brand-bar h-12 flex items-center justify-between relative bg-[#FDFDFD] px-4 sm:px-5">
               <div className="absolute bottom-0 left-2 right-2 h-[1px] bg-gradient-to-r from-transparent via-neutral-200 to-transparent pointer-events-none" />
 
               <div className="sidebar-full-content flex items-center justify-between w-full">
@@ -291,9 +292,14 @@ export function Sidebar({
             )}
           </div>
 
-          {/* Sidebar Footer: User Session Indicator & Logout */}
+          {/* Sidebar Footer: Vision Controls, User Session Indicator & Logout */}
           {!collapsed && (
-            <div className="p-3 border-t border-neutral-100 flex items-center justify-between gap-1" suppressHydrationWarning>
+            <div className="mt-auto">
+              <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-neutral-200 to-transparent pointer-events-none" />
+              <div className="px-3 pt-1">
+                <VisionControls variant="sidebar" />
+              </div>
+              <div className="p-3 border-t border-neutral-100 flex items-center justify-between gap-1" suppressHydrationWarning>
               <div
                 className={cn(
                   "flex-1 flex items-center justify-between text-left p-1.5 rounded transition-colors group min-w-0",
@@ -335,6 +341,7 @@ export function Sidebar({
                   <LogOut className="w-3.5 h-3.5 stroke-[1.5]" />
                 </button>
               )}
+              </div>
             </div>
           )}
         </div>
@@ -365,7 +372,7 @@ export function Sidebar({
         <div className="flex flex-col h-full justify-between overflow-y-auto">
           <div>
             {/* Mobile Drawer Header with Brand & Close Button */}
-            <div className="h-16 flex items-center justify-between px-5 relative bg-[#FDFDFD] border-b border-neutral-200/80">
+            <div className="sidebar-brand-bar h-16 flex items-center justify-between px-5 relative bg-[#FDFDFD] border-b border-neutral-200/80">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-extrabold tracking-tight text-[#09090B] font-sans">
                   Comercialización<span className="text-emerald-600">.</span>
@@ -456,8 +463,13 @@ export function Sidebar({
             </div>
           </div>
 
-          {/* Mobile Footer Asesor & Logout */}
-          <div className="p-4 border-t border-neutral-100 flex items-center justify-between gap-2" suppressHydrationWarning>
+          {/* Mobile Footer Vision Controls, Asesor & Logout */}
+          <div className="mt-auto">
+            <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-neutral-200 to-transparent pointer-events-none" />
+            <div className="px-3 pt-1">
+              <VisionControls variant="sidebar" />
+            </div>
+            <div className="p-4 border-t border-neutral-100 flex items-center justify-between gap-2" suppressHydrationWarning>
             <div
               className={cn(
                 "flex-1 flex items-center justify-between text-left p-2.5 min-h-[44px] transition-colors group min-w-0",
@@ -507,6 +519,7 @@ export function Sidebar({
                 <LogOut className="w-4 h-4 stroke-[1.5]" />
               </button>
             )}
+            </div>
           </div>
         </div>
       </div>

@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DayByDayComparisonCard } from "@/components/dashboard/day-by-day-comparison-card";
+import { useVisionChartTheme } from "@/lib/vision-theme";
 
 interface DataPoint {
   name: string;
@@ -118,6 +119,19 @@ export function SalesTrendBarChart({
 
   const [activeDailyMonth, setActiveDailyMonth] = useState<string>("Julio");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const chartTheme = useVisionChartTheme();
+  const themedBarGray = useMemo<React.CSSProperties>(
+    () => ({ ...ELEVEN_MASK_FADE, background: chartTheme.barGrayGradient }),
+    [chartTheme.barGrayGradient]
+  );
+  const themedBarSlate = useMemo<React.CSSProperties>(
+    () => ({ ...ELEVEN_MASK_FADE, background: chartTheme.barSlateGradient }),
+    [chartTheme.barSlateGradient]
+  );
+  const themedBarActiveDark = useMemo<React.CSSProperties>(
+    () => ({ ...ELEVEN_MASK_FADE, background: chartTheme.barActiveGradient }),
+    [chartTheme.barActiveGradient]
+  );
   const [hoveredDayIdx, setHoveredDayIdx] = useState<number | null>(null);
 
   // Sync activeDailyMonth when selectedMonth changes
@@ -367,7 +381,7 @@ export function SalesTrendBarChart({
 
                 <div className="flex items-center gap-4 text-[11px] font-mono">
                   <div className="flex items-center gap-1.5 text-neutral-500">
-                    <span className="w-2.5 h-2.5 rounded-xs bg-[#CFCFD4]" />
+                    <span className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: chartTheme.dotGrayColor }} />
                     <span>{yoyPrevYear} ({formatNumber(fullPrev)})</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-neutral-900 font-medium">
@@ -426,7 +440,7 @@ export function SalesTrendBarChart({
                             )}
                             <div
                               className="w-full rounded-t-[5px] transition-all duration-300 group-hover:brightness-95"
-                              style={{ ...ELEVEN_BAR_GRAY, height: `${hPrev}%` }}
+                              style={{ ...themedBarGray, height: `${hPrev}%` }}
                             />
                           </div>
                           <div className="flex flex-col items-center justify-end h-full w-2.5 sm:w-3.5 md:w-4">
@@ -537,8 +551,8 @@ export function SalesTrendBarChart({
                 const barStyle = isPeak
                   ? ELEVEN_BAR_CORAL
                   : isSelected
-                  ? ELEVEN_BAR_ACTIVE_DARK
-                  : ELEVEN_BAR_GRAY;
+                  ? themedBarActiveDark
+                  : themedBarGray;
 
                 return (
                   <div
@@ -629,7 +643,7 @@ export function SalesTrendBarChart({
                   <span className="underline decoration-neutral-300 group-hover:decoration-neutral-900 underline-offset-2">{activeDailyMonth}</span>
                   <ChevronDown className="w-3 h-3 text-neutral-400 group-hover:text-neutral-700 shrink-0 transition-colors" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-[8.5rem] p-1 bg-white border border-neutral-200/90 shadow-md rounded-lg font-mono text-xs z-50">
+                <DropdownMenuContent align="end" className="vision-popover min-w-[8.5rem] p-1 bg-white border border-neutral-200/90 shadow-md rounded-lg font-mono text-xs z-50">
                   {availableMonths.map((m) => {
                     const isSelected = m === activeDailyMonth;
                     return (
@@ -697,8 +711,8 @@ export function SalesTrendBarChart({
                 const dailyBarStyle = isPeak || isDaySelected
                   ? ELEVEN_BAR_CORAL
                   : dayPoint.value >= dailyBreakdown.dailyAvg
-                  ? ELEVEN_BAR_SLATE
-                  : ELEVEN_BAR_GRAY;
+                  ? themedBarSlate
+                  : themedBarGray;
 
                 const tooltipPosClass =
                   index <= 2

@@ -14,6 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useVisionChartTheme } from "@/lib/vision-theme";
 
 interface DayByDayComparisonCardProps {
   installations: Installation[];
@@ -96,6 +97,11 @@ export function DayByDayComparisonCard({
   const [displayMode, setDisplayMode] = useState<"daily" | "cumulative" | "table">("daily");
   const [metricType, setMetricType] = useState<"installations" | "solicitudes">("installations");
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
+  const chartTheme = useVisionChartTheme();
+  const themedBarGray = useMemo<React.CSSProperties>(
+    () => ({ ...ELEVEN_MASK_FADE, background: chartTheme.barGrayGradient }),
+    [chartTheme.barGrayGradient]
+  );
 
   // Auto-fallback to installations if solicitudes has no data (e.g. 2025)
   useEffect(() => {
@@ -202,7 +208,7 @@ export function DayByDayComparisonCard({
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 text-neutral-400 group-hover:text-neutral-800 transition-colors" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="min-w-[8.5rem] p-1 bg-white border border-neutral-200/90 shadow-md rounded-lg font-mono text-xs z-50">
+              <DropdownMenuContent align="start" className="vision-popover min-w-[8.5rem] p-1 bg-white border border-neutral-200/90 shadow-md rounded-lg font-mono text-xs z-50">
                 {availableMonths.map((m) => (
                   <DropdownMenuItem
                     key={m}
@@ -231,7 +237,7 @@ export function DayByDayComparisonCard({
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 text-neutral-400 group-hover:text-neutral-800 transition-colors" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="min-w-[8.5rem] p-1 bg-white border border-neutral-200/90 shadow-md rounded-lg font-mono text-xs z-50">
+              <DropdownMenuContent align="start" className="vision-popover min-w-[8.5rem] p-1 bg-white border border-neutral-200/90 shadow-md rounded-lg font-mono text-xs z-50">
                 {availableMonths.map((m) => (
                   <DropdownMenuItem
                     key={m}
@@ -263,7 +269,7 @@ export function DayByDayComparisonCard({
               {monthB.slice(0, 3)}: {formatNumber(comparison.totalMonthBMTD)}
             </span>
             <span className="inline-flex items-center gap-1 text-neutral-500">
-              <span className="w-2.5 h-2.5 rounded-xs bg-[#CFCFD4]" />
+              <span className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: chartTheme.dotGrayColor }} />
               {monthA.slice(0, 3)}: {formatNumber(comparison.totalMonthAMTD)}
             </span>
             <span className="text-neutral-300">•</span>
@@ -388,7 +394,7 @@ export function DayByDayComparisonCard({
                       )}
                       {valA > 0 ? (
                         <div
-                          style={{ ...ELEVEN_BAR_GRAY, height: `${heightA}%` }}
+                          style={{ ...themedBarGray, height: `${heightA}%` }}
                           className="w-full rounded-t-[4px] sm:rounded-t-[5px] transition-all duration-200 group-hover:brightness-95"
                         />
                       ) : (

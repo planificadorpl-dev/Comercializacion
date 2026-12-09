@@ -5,6 +5,7 @@ import { SlidersHorizontal, Maximize2, Flame } from "lucide-react";
 import { cn, formatNumber, formatProperCase } from "@/lib/utils";
 import { calculatePointsFromValues, generateSmoothPath, generateAreaPath } from "@/lib/svg-curve";
 import { DimensionExplorerModal } from "./dimension-explorer-modal";
+import { useVisionChartTheme } from "@/lib/vision-theme";
 
 interface TechnicianItem {
   name: string;
@@ -37,6 +38,7 @@ export function TechniciansCard({
   const [hoveredTechIndex, setHoveredTechIndex] = useState<number | null>(null);
   const [showAllInline, setShowAllInline] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const chartTheme = useVisionChartTheme();
 
   const topTechs = useMemo(() => data.slice(0, 5), [data]);
   const total = useMemo(() => data.reduce((sum, d) => sum + d.value, 0) || 1, [data]);
@@ -65,7 +67,7 @@ export function TechniciansCard({
         : true;
 
       const pctOfTotal = Math.round((tech.value / total) * 100);
-      const themeColor = isPositive ? "#059669" : "#D94E28";
+      const themeColor = isPositive ? chartTheme.emeraldAccent : chartTheme.orangeAccent;
       const midColor = isPositive ? "#6EE7B7" : "#F39776";
 
       return {
@@ -80,7 +82,7 @@ export function TechniciansCard({
         midColor,
       };
     });
-  }, [topTechs, total]);
+  }, [topTechs, total, chartTheme.emeraldAccent, chartTheme.orangeAccent]);
 
   return (
     <>
@@ -218,7 +220,7 @@ export function TechniciansCard({
                             cx={lastPoint.x}
                             cy={lastPoint.y}
                             fill={tech.themeColor}
-                            stroke="#FFFFFF"
+                            stroke={chartTheme.canvasBg}
                             strokeWidth="1.5"
                             r="2"
                             className="transition-all duration-200"

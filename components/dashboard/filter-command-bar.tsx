@@ -165,7 +165,7 @@ export function FilterCommandBar({
 
         {/* Dropdown Menu attached directly beneath the search input */}
         {isDropdownOpen && (
-          <div className="fixed sm:absolute top-20 sm:top-full left-3 right-3 sm:left-0 sm:right-auto mt-1.5 w-auto sm:w-[380px] max-w-none sm:max-w-[420px] bg-white border border-neutral-200 shadow-xl rounded-xl p-2 z-50 text-left font-sans max-h-96 overflow-y-auto">
+          <div className="vision-popover fixed sm:absolute top-20 sm:top-full left-3 right-3 sm:left-0 sm:right-auto mt-1.5 w-auto sm:w-[380px] max-w-none sm:max-w-[420px] bg-white border border-neutral-200 shadow-xl rounded-xl p-2 z-50 text-left font-sans max-h-96 overflow-y-auto">
             {/* Optional Advisor Config Quick Action */}
             {onOpenAdvisorConfig && (query === "" || "configuracion roles personal asesores tecnicos canales colaboradores".includes(query)) && (
               <div className="pb-1.5 mb-1 border-b border-neutral-100">

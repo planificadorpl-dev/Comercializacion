@@ -162,7 +162,7 @@ export function DimensionExplorerModal({
       />
 
       {/* Modal Card */}
-      <div className="relative w-full max-w-3xl max-h-[90vh] bg-white rounded-xl shadow-2xl border border-neutral-200/80 flex flex-col overflow-hidden z-10 animate-in fade-in-0 zoom-in-95 duration-150">
+      <div className="vision-popover relative w-full max-w-3xl max-h-[90vh] bg-white rounded-xl shadow-2xl border border-neutral-200/80 flex flex-col overflow-hidden z-10 animate-in fade-in-0 zoom-in-95 duration-150">
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-neutral-100 flex items-center justify-between gap-4">
           <div>

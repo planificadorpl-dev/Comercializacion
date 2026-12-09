@@ -1,4 +1,4 @@
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { UserProvider } from "@/components/providers/user-provider";
 import { ModulesProvider } from "@/components/providers/modules-provider";
@@ -10,8 +10,24 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-plus-jakarta",
   display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["300", "400", "500", "600", "700", "800"],
 });
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+  weight: ["400", "500", "600", "700"],
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
+  display: "swap",
+  weight: ["400", "500"],
+});
+
+const VISION_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('comercializacion_vision_theme')||localStorage.getItem('monitor_vision_theme');if(t==='light'||t==='warm'||t==='dark'||t==='elevenlabs'){document.documentElement.dataset.visionTheme=t;}var s=localStorage.getItem('comercializacion_vision_scale')||localStorage.getItem('monitor_vision_scale');if(s==='100'||s==='115'||s==='130'){document.documentElement.dataset.visionScale=s;}}catch(e){}})();`;
 
 export const metadata = {
   title: "Comercialización",
@@ -30,14 +46,13 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es" className={`${plusJakartaSans.variable} ${plusJakartaSans.className} bg-white text-[#09090B]`}>
+    <html
+      lang="es"
+      suppressHydrationWarning
+      className={`${plusJakartaSans.variable} ${inter.variable} ${geistMono.variable} ${plusJakartaSans.className} bg-white text-[#09090B]`}
+    >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
+        <script dangerouslySetInnerHTML={{ __html: VISION_BOOT_SCRIPT }} />
       </head>
       <body className={`${plusJakartaSans.className} antialiased min-h-screen bg-white text-[#09090B] font-sans selection:bg-neutral-900 selection:text-white`}>
         <UserProvider>

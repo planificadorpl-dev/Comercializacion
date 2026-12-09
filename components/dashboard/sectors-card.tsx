@@ -14,6 +14,7 @@ import {
 import { cn, formatNumber, formatProperCase } from "@/lib/utils";
 import { LevelReferenceStarLabel } from "@/components/ui/points-chart";
 import { DimensionExplorerModal } from "./dimension-explorer-modal";
+import { useVisionChartTheme } from "@/lib/vision-theme";
 
 interface SectorItem {
   name: string;
@@ -40,6 +41,7 @@ export function SectorsCard({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [showAllInline, setShowAllInline] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const chartTheme = useVisionChartTheme();
 
   const topSectors = useMemo(() => data.slice(0, 5), [data]);
   const total = useMemo(() => data.reduce((sum, d) => sum + d.value, 0) || 1, [data]);
@@ -65,7 +67,10 @@ export function SectorsCard({
     return Math.round(topSectors.reduce((acc, s) => acc + s.value, 0) / topSectors.length);
   }, [topSectors]);
 
-  const dotColors = ["bg-[#D94E28]", "bg-[#B8B8C0]", "bg-[#CFCFD4]", "bg-[#DCDCE1]", "bg-[#E4E4E7]"];
+  const dotColors = useMemo(
+    () => ["#D94E28", ...chartTheme.neutralPalette.slice(0, 4)],
+    [chartTheme.neutralPalette]
+  );
 
   return (
     <>
@@ -132,6 +137,24 @@ export function SectorsCard({
                         background:
                           "linear-gradient(128deg, #D94E28 0%, #E6653D 34%, #F39776 52%, #DC542E 74%, #EA7A57 100%)",
                       }
+                    : chartTheme.visionTheme === "dark"
+                    ? idx === 1
+                      ? { background: "linear-gradient(135deg, #2D323E 0%, #3A4150 100%)" }
+                      : idx === 2
+                      ? { background: "linear-gradient(135deg, #232730 0%, #313641 100%)" }
+                      : { background: "linear-gradient(135deg, #1B1E26 0%, #262B34 100%)" }
+                    : chartTheme.visionTheme === "warm"
+                    ? idx === 1
+                      ? { background: "linear-gradient(135deg, #C7BCA7 0%, #DFD6C3 100%)" }
+                      : idx === 2
+                      ? { background: "linear-gradient(135deg, #D4C9B6 0%, #E6DEC8 100%)" }
+                      : { background: "linear-gradient(135deg, #DFD6C3 0%, #EAE3D3 100%)" }
+                    : chartTheme.visionTheme === "elevenlabs"
+                    ? idx === 1
+                      ? { background: "linear-gradient(135deg, #D7D2CC 0%, #EBE8E4 100%)" }
+                      : idx === 2
+                      ? { background: "linear-gradient(135deg, #E2DDD7 0%, #F0EEEB 100%)" }
+                      : { background: "linear-gradient(135deg, #EBE8E4 0%, #F5F3F1 100%)" }
                     : idx === 1
                     ? { background: "linear-gradient(135deg, #CFCFD4 0%, #E4E4E7 100%)" }
                     : idx === 2
@@ -202,7 +225,10 @@ export function SectorsCard({
                         title={`Filtrar por sector: ${sector.name}`}
                       >
                         <span className="text-neutral-700 flex items-center gap-1.5 font-medium truncate max-w-[140px]">
-                          <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", dotColors[idx % dotColors.length])} />
+                          <span
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: dotColors[idx % dotColors.length] }}
+                          />
                           <span className="truncate">{formatProperCase(sector.name)}</span>
                         </span>
                         <div className="flex items-center gap-2 shrink-0">

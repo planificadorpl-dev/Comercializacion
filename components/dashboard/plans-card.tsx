@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import { cn, formatNumber, formatProperCase } from "@/lib/utils";
+import { useVisionChartTheme } from "@/lib/vision-theme";
 
 interface PlanItem {
   name: string;
@@ -49,6 +50,15 @@ export function PlansCard({
   className,
 }: PlansCardProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const chartTheme = useVisionChartTheme();
+  const donutColors = useMemo(
+    () => ["url(#elevenCoralSlice-plans)", ...chartTheme.neutralPalette],
+    [chartTheme.neutralPalette]
+  );
+  const dotColors = useMemo(
+    () => [chartTheme.orangeAccent, ...chartTheme.neutralPalette],
+    [chartTheme.orangeAccent, chartTheme.neutralPalette]
+  );
 
   const validPlans = useMemo(() => {
     return data.filter((d) => {
@@ -117,7 +127,7 @@ export function PlansCard({
                     {topPlans.map((_, idx) => (
                       <Cell
                         key={`plan-cell-${idx}`}
-                        fill={ELEVEN_DONUT_COLORS[idx % ELEVEN_DONUT_COLORS.length]}
+                        fill={donutColors[idx % donutColors.length]}
                         opacity={hoveredIndex !== null && hoveredIndex !== idx ? 0.45 : 1}
                         className="transition-opacity duration-200 cursor-pointer"
                         onMouseEnter={() => setHoveredIndex(idx)}
@@ -173,7 +183,7 @@ export function PlansCard({
                 <div className="flex items-center gap-2 min-w-0">
                   <span
                     className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: ELEVEN_DOT_COLORS[idx % ELEVEN_DOT_COLORS.length] }}
+                    style={{ backgroundColor: dotColors[idx % dotColors.length] }}
                   />
                   <span className="truncate text-neutral-800 font-medium">
                     {item.name}

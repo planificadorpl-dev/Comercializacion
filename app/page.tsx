@@ -25,6 +25,7 @@ import { calculateMoMMTD, calculateAnnualAverageMTD, getMaxDayForMonth, getDayFr
 
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { SidebarOpenButton } from "@/components/providers/sidebar-provider";
+import { VisionControls } from "@/components/ui/vision-controls";
 import { KPICard } from "@/components/dashboard/kpi-card";
 import { FilterCommandBar, FilterState } from "@/components/dashboard/filter-command-bar";
 import { ComparisonModal } from "@/components/dashboard/comparison-modal";
@@ -1503,22 +1504,27 @@ export default function DashboardPage() {
             <SidebarOpenButton />
           </div>
 
-          {/* Right: Panel Title & Sincronizar Button */}
-          <div className="flex items-center gap-1 sm:gap-2">
-            <span className="text-xs sm:text-sm font-normal text-neutral-700 tracking-tight font-sans">
-              Página principal
-            </span>
-            <button
-              onClick={() => loadData(true)}
-              disabled={refreshing || loading}
-              className="min-w-[36px] min-h-[36px] p-2 text-neutral-400 hover:text-neutral-900 transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50 -mr-1"
-              title={refreshing ? "Sincronizando..." : "Sincronizar datos"}
-              aria-label="Sincronizar datos"
-              id="refreshBtn"
-              suppressHydrationWarning
-            >
-              <RotateCw className={cn("w-3.5 h-3.5 stroke-[1.75]", (refreshing || loading) && "animate-spin")} />
-            </button>
+          {/* Right: Vision Controls, Panel Title & Sincronizar Button */}
+          <div className="flex items-center gap-3 sm:gap-5">
+            <VisionControls variant="inline" className="hidden lg:flex" />
+            <VisionControls variant="popover" className="lg:hidden" />
+
+            <div className="flex items-center gap-1 sm:gap-2">
+              <span className="text-xs sm:text-sm font-normal text-neutral-700 tracking-tight font-sans">
+                Página principal
+              </span>
+              <button
+                onClick={() => loadData(true)}
+                disabled={refreshing || loading}
+                className="min-w-[36px] min-h-[36px] p-2 text-neutral-400 hover:text-neutral-900 transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50 -mr-1"
+                title={refreshing ? "Sincronizando..." : "Sincronizar datos"}
+                aria-label="Sincronizar datos"
+                id="refreshBtn"
+                suppressHydrationWarning
+              >
+                <RotateCw className={cn("w-3.5 h-3.5 stroke-[1.75]", (refreshing || loading) && "animate-spin")} />
+              </button>
+            </div>
           </div>
         </header>
 

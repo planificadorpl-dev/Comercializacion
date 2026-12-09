@@ -5,6 +5,7 @@ import { SlidersHorizontal, Maximize2, LayoutGrid } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip } from "recharts";
 import { cn, formatNumber, formatProperCase } from "@/lib/utils";
 import { DimensionExplorerModal } from "./dimension-explorer-modal";
+import { useVisionChartTheme } from "@/lib/vision-theme";
 
 export interface ZoneSparklineItem {
   label: string;
@@ -49,6 +50,7 @@ function ZoneSparklineChart({
   isPositive,
   strokeColor,
 }: ZoneSparklineChartProps) {
+  const chartTheme = useVisionChartTheme();
   const rawId = useId();
   const safeId = useMemo(
     () => `zone-${zoneName.toLowerCase().replace(/[^a-z0-9]/g, "-")}-${rawId.replace(/[^a-z0-9]/g, "")}`,
@@ -134,7 +136,7 @@ function ZoneSparklineChart({
               if (!active || !payload?.length) return null;
               const row = payload[0].payload;
               return (
-                <div className="bg-white/95 backdrop-blur-xs text-neutral-900 rounded-md border border-neutral-200/90 px-2 py-0.5 text-[10px] font-mono shadow-md z-50 pointer-events-none whitespace-nowrap">
+                <div className="vision-popover bg-white/95 backdrop-blur-xs text-neutral-900 rounded-md border border-neutral-200/90 px-2 py-0.5 text-[10px] font-mono shadow-md z-50 pointer-events-none whitespace-nowrap">
                   <span className="text-neutral-500 mr-1.5">{row.step}:</span>
                   <span className="font-semibold tabular-nums text-neutral-900">
                     {formatNumber(row.value)} inst.
@@ -156,7 +158,7 @@ function ZoneSparklineChart({
             activeDot={{
               r: 3.5,
               strokeWidth: 1.5,
-              stroke: "#ffffff",
+              stroke: chartTheme.canvasBg,
               fill: strokeColor,
             }}
           />
@@ -177,6 +179,7 @@ export function SalesByRegionCard({
 }: SalesByRegionCardProps) {
   const [showAllInline, setShowAllInline] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const chartTheme = useVisionChartTheme();
 
   const total = useMemo(() => {
     return totalCount || data.reduce((acc, curr) => acc + curr.value, 0) || 1;
@@ -197,7 +200,7 @@ export function SalesByRegionCard({
             : (d.history[d.history.length - 1] as any).value >= (d.history[d.history.length - 2] as any).value)
         : true;
 
-      const themeColor = isPositive ? "#059669" : "#D94E28";
+      const themeColor = isPositive ? chartTheme.emeraldAccent : chartTheme.orangeAccent;
       const dotBg = isPositive ? "bg-emerald-500" : "bg-[#D94E28]";
 
       return {
