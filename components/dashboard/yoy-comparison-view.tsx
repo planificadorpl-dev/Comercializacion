@@ -188,10 +188,10 @@ export function YoYComparisonView({ rawData }: YoYComparisonViewProps) {
         </div>
       </div>
 
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      {/* Charts Stack: Line Chart above, Zone Comparison below */}
+      <div className="space-y-8">
         {/* Line Chart: Comparativo 2025 - 2026 */}
-        <div className="lg:col-span-7">
+        <div>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-neutral-900">Comparativo 2025 – 2026</h3>
             <div className="flex items-center gap-4 text-[11px] font-mono">
@@ -225,8 +225,8 @@ export function YoYComparisonView({ rawData }: YoYComparisonViewProps) {
           </div>
         </div>
 
-        {/* Bar Chart: Comparativo por Zona */}
-        <div className="lg:col-span-5 lg:border-l lg:border-neutral-100 lg:pl-6">
+        {/* Bar Chart: Comparativo por Zona (full width below) */}
+        <div className="border-t border-neutral-100 pt-6">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-neutral-900">Comparativo por Zona</h3>
             <div className="flex items-center gap-4 text-[11px] font-mono">
@@ -242,7 +242,7 @@ export function YoYComparisonView({ rawData }: YoYComparisonViewProps) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={zoneComparisonData} margin={{ top: 10, right: 8, left: -16, bottom: 16 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                <XAxis dataKey="zona" tick={{ fontSize: 10, fill: "#737373" }} axisLine={false} tickLine={false} interval={0} angle={-15} textAnchor="end" />
+                <XAxis dataKey="zona" tick={{ fontSize: 11, fill: "#737373" }} axisLine={false} tickLine={false} interval={0} />
                 <YAxis tick={{ fontSize: 10, fill: "#737373" }} axisLine={false} tickLine={false} />
                 <Tooltip
                   contentStyle={{
