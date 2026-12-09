@@ -402,7 +402,7 @@ export function SalesTrendBarChart({
                   ))}
                 </div>
 
-                <div className="relative h-56 w-full pt-6 flex items-end justify-between pl-2 pr-1 sm:px-6 z-10">
+                <div className="relative h-56 w-full pt-10 flex items-end justify-between pl-2 pr-1 sm:px-6 z-10 overflow-visible">
                   {yoyData.map((d, index) => {
                     const h25 = d.value2025 > 0 ? Math.max(10, Math.round((d.value2025 / maxYoY) * 88)) : 2;
                     const h26 = d.value2026 > 0 ? Math.max(10, Math.round((d.value2026 / maxYoY) * 88)) : 2;
@@ -536,7 +536,7 @@ export function SalesTrendBarChart({
             </div>
 
             {/* ElevenLabs Fading Bars */}
-            <div className="relative h-56 w-full pt-6 flex items-end justify-between pl-2 pr-1 sm:px-6 z-10">
+            <div className="relative h-56 w-full pt-10 flex items-end justify-between pl-2 pr-1 sm:px-6 z-10 overflow-visible">
               {displayData.map((d, index) => {
                 const heightPct = Math.max(16, Math.round((d.value / maxValue) * 90));
                 const isPeak = d.name === peakItem?.name;
@@ -700,8 +700,8 @@ export function SalesTrendBarChart({
               </div>
             )}
 
-            {/* 28 to 31 Day Bars Container */}
-            <div className="relative h-56 w-full pt-6 flex items-end justify-between pl-4 sm:pl-6 pr-1 sm:pr-2 z-10 overflow-hidden sm:overflow-x-visible">
+            {/* 28 to 31 Day Bars Container (overflow-visible so hover tooltips never clip) */}
+            <div className="relative h-60 w-full pt-12 flex items-end justify-between pl-4 sm:pl-6 pr-1 sm:pr-2 z-10 overflow-visible">
               {dailyBreakdown.days.map((dayPoint, index) => {
                 const heightPct = dayPoint.value > 0
                   ? Math.max(10, Math.round((dayPoint.value / maxDailyValue) * 88))
@@ -717,6 +717,13 @@ export function SalesTrendBarChart({
                   ? ELEVEN_BAR_SLATE
                   : ELEVEN_BAR_GRAY;
 
+                const tooltipPosClass =
+                  index <= 2
+                    ? "left-0"
+                    : index >= dailyBreakdown.days.length - 3
+                    ? "right-0"
+                    : "left-1/2 -translate-x-1/2";
+
                 return (
                   <div
                     key={dayPoint.day}
@@ -731,29 +738,32 @@ export function SalesTrendBarChart({
                       "flex flex-col items-center gap-1 sm:gap-1.5 group cursor-pointer h-full justify-end relative flex-1 min-w-0 sm:min-w-[14px] sm:max-w-[28px] mx-[0.5px] sm:mx-[1.5px]",
                       isZero && !dayPoint.isFuture && "cursor-default"
                     )}
-                    title={
+                    aria-label={
                       dayPoint.value > 0
-                        ? `Día ${dayPoint.day}: ${dayPoint.value} instalaciones. Haz clic para filtrar el dashboard por este día.`
+                        ? `Día ${dayPoint.day}: ${dayPoint.value} instalaciones`
                         : `Día ${dayPoint.day}: Sin instalaciones registradas`
                     }
                   >
                     {/* Peak Highlight Badge */}
                     {isPeak && !isDaySelected && (
-                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 text-[#D94E28] font-mono font-bold text-[9px] sm:text-[10px] whitespace-nowrap tracking-tight z-30">
+                      <div className="mb-0.5 text-[#D94E28] font-mono font-bold text-[9px] sm:text-[10px] whitespace-nowrap tracking-tight z-20">
                         {dayPoint.value}
                       </div>
                     )}
 
                     {/* Selected Day Badge */}
                     {isDaySelected && (
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#D94E28] text-white font-mono text-[9px] px-1.5 py-0.5 rounded-full shadow-sm whitespace-nowrap tracking-tight z-30">
+                      <div className="mb-0.5 bg-[#D94E28] text-white font-mono text-[9px] px-1.5 py-0.5 rounded-full shadow-sm whitespace-nowrap tracking-tight z-20">
                         {dayPoint.value}
                       </div>
                     )}
 
-                    {/* Telemetry Hover Tooltip */}
+                    {/* Telemetry Hover Tooltip (never clipped) */}
                     {hoveredDayIdx === index && dayPoint.value > 0 && (
-                      <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-neutral-950 text-white font-mono text-[10px] px-2.5 py-1.5 rounded shadow-xl pointer-events-none whitespace-nowrap z-30 flex flex-col gap-0.5">
+                      <div className={cn(
+                        "absolute top-0 bg-neutral-950 text-white font-mono text-[10px] px-2.5 py-1.5 rounded shadow-xl pointer-events-none whitespace-nowrap z-40 flex flex-col gap-0.5",
+                        tooltipPosClass
+                      )}>
                         <div className="flex items-center gap-1.5 text-neutral-300 text-[9px]">
                           <span>{dayPoint.dayName}</span>
                           <span>•</span>

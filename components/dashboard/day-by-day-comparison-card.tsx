@@ -351,9 +351,9 @@ export function DayByDayComparisonCard({
             ))}
           </div>
 
-          {/* Breathable ElevenLabs Paired Silk-Fade Bars */}
-          <div className="relative h-56 w-full pt-6 flex items-end justify-between pl-4 sm:pl-6 pr-1 sm:pr-2 z-10">
-            {comparison.rows.map((row) => {
+          {/* Breathable ElevenLabs Paired Silk-Fade Bars (overflow-visible so hover tooltips never clip) */}
+          <div className="relative h-60 w-full pt-12 flex items-end justify-between pl-4 sm:pl-6 pr-1 sm:pr-2 z-10 overflow-visible">
+            {comparison.rows.map((row, index) => {
               const valA = isCumulative ? row.cumulativeA : row.valueA;
               const valB = isCumulative ? row.cumulativeB : row.valueB;
               const diffVal = isCumulative ? row.cumulativeDiff : row.diff;
@@ -361,6 +361,12 @@ export function DayByDayComparisonCard({
               const heightB = ceiling > 0 && valB > 0 ? Math.max(8, Math.round((valB / ceiling) * 88)) : 0;
               const isHovered = hoveredDay === row.day;
               const isSelected = selectedDate === row.dateStrB;
+              const tooltipPosClass =
+                index <= 2
+                  ? "left-0"
+                  : index >= comparison.rows.length - 3
+                  ? "right-0"
+                  : "left-1/2 -translate-x-1/2";
 
               return (
                 <div
@@ -375,7 +381,10 @@ export function DayByDayComparisonCard({
                   className="flex flex-col items-center gap-1.5 group cursor-pointer h-full justify-end relative flex-1 min-w-0 max-w-[40px] mx-[1px]"
                 >
                   {isHovered && (
-                    <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-neutral-950 text-white font-mono text-[10px] px-2.5 py-1.5 rounded shadow-xl pointer-events-none whitespace-nowrap z-30 flex flex-col gap-0.5">
+                    <div className={cn(
+                      "absolute top-0 bg-neutral-950 text-white font-mono text-[10px] px-2.5 py-1.5 rounded shadow-xl pointer-events-none whitespace-nowrap z-40 flex flex-col gap-0.5",
+                      tooltipPosClass
+                    )}>
                       <span className="text-neutral-300 text-[9px]">
                         Día {String(row.day).padStart(2, "0")} {isCumulative ? "(acumulado)" : "(diario)"}
                       </span>
