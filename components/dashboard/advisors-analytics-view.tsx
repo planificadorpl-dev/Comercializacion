@@ -23,6 +23,8 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
   const [selectedMonth, setSelectedMonth] = useState<string>(defaultMonth);
   const [selectedAdvisor, setSelectedAdvisor] = useState<string>("");
   const [activeSubTab, setActiveSubTab] = useState<"mom" | "annual" | "yoy2526">("mom");
+  const [showAllAdvisors, setShowAllAdvisors] = useState(false);
+  const [showAllZones, setShowAllZones] = useState(false);
 
   const data2026 = useMemo(
     () => rawData.filter((d) => (d.anio || d.fecha?.slice(0, 4)) === "2026"),
@@ -258,7 +260,7 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
-                  {momRows.map((r) => {
+                  {(showAllAdvisors ? momRows : momRows.slice(0, 10)).map((r) => {
                     const isSel = selectedAdvisor === r.name;
                     return (
                       <tr
@@ -283,6 +285,15 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
                   })}
                 </tbody>
               </table>
+              {momRows.length > 10 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllAdvisors((v) => !v)}
+                  className="mt-2.5 text-xs font-mono text-neutral-500 hover:text-neutral-950 cursor-pointer transition-colors"
+                >
+                  {showAllAdvisors ? "Ver menos" : `Ver todos (${momRows.length})`}
+                </button>
+              )}
             </div>
           )}
 
@@ -303,7 +314,7 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
-                  {annualMatrix.map((r) => (
+                  {(showAllAdvisors ? annualMatrix : annualMatrix.slice(0, 10)).map((r) => (
                     <tr
                       key={r.name}
                       onClick={() => setSelectedAdvisor(selectedAdvisor === r.name ? "" : r.name)}
@@ -320,6 +331,15 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
                   ))}
                 </tbody>
               </table>
+              {annualMatrix.length > 10 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllAdvisors((v) => !v)}
+                  className="mt-2.5 text-xs font-mono text-neutral-500 hover:text-neutral-950 cursor-pointer transition-colors"
+                >
+                  {showAllAdvisors ? "Ver menos" : `Ver todos (${annualMatrix.length})`}
+                </button>
+              )}
             </div>
           )}
 
@@ -340,7 +360,7 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
-                  {yoyAdvisorRows.map((r) => (
+                  {(showAllAdvisors ? yoyAdvisorRows : yoyAdvisorRows.slice(0, 10)).map((r) => (
                     <tr
                       key={r.name}
                       onClick={() => setSelectedAdvisor(selectedAdvisor === r.name ? "" : r.name)}
@@ -359,6 +379,15 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
                   ))}
                 </tbody>
               </table>
+              {yoyAdvisorRows.length > 10 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllAdvisors((v) => !v)}
+                  className="mt-2.5 text-xs font-mono text-neutral-500 hover:text-neutral-950 cursor-pointer transition-colors"
+                >
+                  {showAllAdvisors ? "Ver menos" : `Ver todos (${yoyAdvisorRows.length})`}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -380,7 +409,7 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {zoneSectorRows.map((row, idx) => (
+              {(showAllZones ? zoneSectorRows : zoneSectorRows.slice(0, 8)).map((row, idx) => (
                 <tr key={`${row.zona}-${row.sector}-${idx}`} className="hover:bg-neutral-50/60">
                   <td className="py-1.5 pr-2 text-neutral-500 font-sans truncate max-w-[110px]">{row.zona}</td>
                   <td className="py-1.5 px-2 text-neutral-900 font-sans truncate max-w-[140px]">{row.sector}</td>
@@ -389,6 +418,15 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
               ))}
             </tbody>
           </table>
+          {zoneSectorRows.length > 8 && (
+            <button
+              type="button"
+              onClick={() => setShowAllZones((v) => !v)}
+              className="mt-2.5 text-xs font-mono text-neutral-500 hover:text-neutral-950 cursor-pointer transition-colors"
+            >
+              {showAllZones ? "Ver menos" : `Ver todos (${zoneSectorRows.length})`}
+            </button>
+          )}
         </div>
       </div>
     </div>
