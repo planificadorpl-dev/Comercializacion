@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { ChevronDown, Check } from "lucide-react";
 import {
   LineChart,
@@ -22,165 +22,234 @@ import {
 
 interface YoYComparisonViewProps {
   rawData: Installation[];
+  availableYears?: string[];
 }
 
-export function YoYComparisonView({ rawData }: YoYComparisonViewProps) {
+export function YoYComparisonView({ rawData, availableYears = [] }: YoYComparisonViewProps) {
+  const detectedYears = useMemo(() => {
+    if (availableYears.length > 0) return availableYears;
+    const set = new Set(
+      rawData.map((d) => d.anio || (d.fecha ? String(d.fecha).slice(0, 4) : "")).filter((y) => /^\d{4}$/.test(y))
+    );
+    return Array.from(set).sort((a, b) => Number(b) - Number(a));
+  }, [availableYears, rawData]);
+
+  const [yearCurrent, setYearCurrent] = useState<string>(() => detectedYears[0] || String(new Date().getFullYear()));
+  const [yearBase, setYearBase] = useState<string>(
+    () => detectedYears[1] || String((Number(detectedYears[0]) || new Date().getFullYear()) - 1)
+  );
   const [selectedMonth, setSelectedMonth] = useState<string>("ALL");
 
-  const data2025 = useMemo(
-    () => rawData.filter((d) => (d.anio || d.fecha?.slice(0, 4)) === "2025"),
-    [rawData]
+  useEffect(() => {
+    if (detectedYears.length > 0 && !detectedYears.includes(yearCurrent)) {
+      setYearCurrent(detectedYears[0]);
+    }
+    if (detectedYears.length > 1 && !detectedYears.includes(yearBase)) {
+      setYearBase(detectedYears[1]);
+    }
+  }, [detectedYears, yearCurrent, yearBase]);
+
+  const dataBase = useMemo(
+    () => rawData.filter((d) => (d.anio || d.fecha?.slice(0, 4)) === yearBase),
+    [rawData, yearBase]
   );
-  const data2026 = useMemo(
-    () => rawData.filter((d) => (d.anio || d.fecha?.slice(0, 4)) === "2026"),
-    [rawData]
+  const dataCurrent = useMemo(
+    () => rawData.filter((d) => (d.anio || d.fecha?.slice(0, 4)) === yearCurrent),
+    [rawData, yearCurrent]
   );
 
-  const scoped2025 = useMemo(() => {
-    if (selectedMonth === "ALL") return data2025;
+  const scopedBase = useMemo(() => {
+    if (selectedMonth === "ALL") return dataBase;
     const upper = selectedMonth.toUpperCase();
-    return data2025.filter((d) => (d.mes || "").toUpperCase() === upper);
-  }, [data2025, selectedMonth]);
+    return dataBase.filter((d) => (d.mes || "").toUpperCase() === upper);
+  }, [dataBase, selectedMonth]);
 
-  const scoped2026 = useMemo(() => {
-    if (selectedMonth === "ALL") return data2026;
+  const scopedCurrent = useMemo(() => {
+    if (selectedMonth === "ALL") return dataCurrent;
     const upper = selectedMonth.toUpperCase();
-    return data2026.filter((d) => (d.mes || "").toUpperCase() === upper);
-  }, [data2026, selectedMonth]);
+    return dataCurrent.filter((d) => (d.mes || "").toUpperCase() === upper);
+  }, [dataCurrent, selectedMonth]);
 
-  const total2025 = scoped2025.length;
-  const total2026 = scoped2026.length;
-  const diffVentas = total2026 - total2025;
-  const pctCrecimiento = total2025 > 0 ? (diffVentas / total2025) * 100 : 0;
+  const totalBase = scopedBase.length;
+  const totalCurrent = scopedCurrent.length;
+  const diffVentas = totalCurrent - totalBase;
+  const pctCrecimiento = totalBase > 0 ? (diffVentas / totalBase) * 100 : 0;
 
-  // Line Chart: Comparativo 2025 - 2026 (Monthly across all 12 months, or Daily when a month is selected)
+  // Line Chart: Comparativo Interanual dinámico (Monthly across all 12 months, or Daily when a month is selected)
   const lineChartData = useMemo(() => {
     if (selectedMonth === "ALL") {
-      const m25: Record<string, number> = {};
-      const m26: Record<string, number> = {};
-      data2025.forEach((d) => {
+      const mBase: Record<string, number> = {};
+      const mCurr: Record<string, number> = {};
+      dataBase.forEach((d) => {
         const m = formatProperCase(d.mes || "");
-        if (m) m25[m] = (m25[m] || 0) + 1;
+        if (m) mBase[m] = (mBase[m] || 0) + 1;
       });
-      data2026.forEach((d) => {
+      dataCurrent.forEach((d) => {
         const m = formatProperCase(d.mes || "");
-        if (m) m26[m] = (m26[m] || 0) + 1;
+        if (m) mCurr[m] = (mCurr[m] || 0) + 1;
       });
       return MONTH_ORDER.map((m) => ({
         label: m.slice(0, 3),
         fullName: m,
-        ventas2025: m25[m] || 0,
-        ventas2026: m26[m] || 0,
+        ventasBase: mBase[m] || 0,
+        ventasCurrent: mCurr[m] || 0,
       }));
     }
 
-    // Daily breakdown for selectedMonth
-    const d25: Record<number, number> = {};
-    const d26: Record<number, number> = {};
-    scoped2025.forEach((d) => {
+    const dBase: Record<number, number> = {};
+    const dCurr: Record<number, number> = {};
+    scopedBase.forEach((d) => {
       const day = parseInt(String(d.fecha || "").split("-")[2] || "0", 10);
-      if (day > 0) d25[day] = (d25[day] || 0) + 1;
+      if (day > 0) dBase[day] = (dBase[day] || 0) + 1;
     });
-    scoped2026.forEach((d) => {
+    scopedCurrent.forEach((d) => {
       const day = parseInt(String(d.fecha || "").split("-")[2] || "0", 10);
-      if (day > 0) d26[day] = (d26[day] || 0) + 1;
+      if (day > 0) dCurr[day] = (dCurr[day] || 0) + 1;
     });
 
     return Array.from({ length: 31 }, (_, i) => i + 1).map((day) => ({
       label: String(day).padStart(2, "0"),
       fullName: `Día ${day}`,
-      ventas2025: d25[day] || 0,
-      ventas2026: d26[day] || 0,
+      ventasBase: dBase[day] || 0,
+      ventasCurrent: dCurr[day] || 0,
     }));
-  }, [selectedMonth, data2025, data2026, scoped2025, scoped2026]);
+  }, [selectedMonth, dataBase, dataCurrent, scopedBase, scopedCurrent]);
 
-  // Bar Chart: Comparativo por Zona (2025 vs 2026)
+  // Bar Chart: Comparativo por Zona dinámico
   const zoneComparisonData = useMemo(() => {
-    const z25: Record<string, number> = {};
-    const z26: Record<string, number> = {};
-    scoped2025.forEach((d) => {
+    const zBase: Record<string, number> = {};
+    const zCurr: Record<string, number> = {};
+    scopedBase.forEach((d) => {
       const z = formatProperCase(d.zona || "N/A");
-      if (z && z !== "N/a") z25[z] = (z25[z] || 0) + 1;
+      if (z && z !== "N/a") zBase[z] = (zBase[z] || 0) + 1;
     });
-    scoped2026.forEach((d) => {
+    scopedCurrent.forEach((d) => {
       const z = formatProperCase(d.zona || "N/A");
-      if (z && z !== "N/a") z26[z] = (z26[z] || 0) + 1;
+      if (z && z !== "N/a") zCurr[z] = (zCurr[z] || 0) + 1;
     });
 
-    const allZones = Array.from(new Set([...Object.keys(z25), ...Object.keys(z26)]));
+    const allZones = Array.from(new Set([...Object.keys(zBase), ...Object.keys(zCurr)]));
     return allZones
       .map((zona) => ({
         zona,
-        ventas2025: z25[zona] || 0,
-        ventas2026: z26[zona] || 0,
+        ventasBase: zBase[zona] || 0,
+        ventasCurrent: zCurr[zona] || 0,
       }))
-      .sort((a, b) => b.ventas2026 - a.ventas2026 || b.ventas2025 - a.ventas2025);
-  }, [scoped2025, scoped2026]);
+      .sort((a, b) => b.ventasCurrent - a.ventasCurrent || b.ventasBase - a.ventasBase);
+  }, [scopedBase, scopedCurrent]);
+
+  const selectableYears = detectedYears.length > 0 ? detectedYears : [yearCurrent, yearBase];
 
   return (
     <div className="space-y-6 select-none">
-      {/* Header & Month Slicer */}
+      {/* Header & Dynamic Year + Month Selectors */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-100">
         <div>
           <h2 className="text-sm font-semibold text-neutral-900 tracking-tight">
-            Comparativo 2025 – 2026
+            Comparativo Interanual {yearBase} – {yearCurrent}
           </h2>
           <p className="text-[11px] font-mono text-neutral-500 mt-0.5">
             {selectedMonth === "ALL" ? "Acumulado anual completo" : `Mes seleccionado: ${selectedMonth}`}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-mono">
-          <span className="text-neutral-400">Mes:</span>
-          <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center gap-1 text-neutral-900 font-medium hover:text-black cursor-pointer focus:outline-none">
-              <span className="underline decoration-neutral-300 underline-offset-4">
-                {selectedMonth === "ALL" ? "Todos los meses" : selectedMonth}
-              </span>
-              <ChevronDown className="w-3 h-3 text-neutral-400" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-[10rem] p-1 bg-white border border-neutral-200 shadow-md rounded-lg font-mono text-xs z-50">
-              <DropdownMenuItem
-                onClick={() => setSelectedMonth("ALL")}
-                className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer"
-              >
-                <span>Todos los meses</span>
-                {selectedMonth === "ALL" && <Check className="w-3.5 h-3.5" />}
-              </DropdownMenuItem>
-              {MONTH_ORDER.map((m) => (
+        <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
+          {/* Dynamic Base Year vs Target Year Selectors */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-neutral-400">Base:</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger className="inline-flex items-center gap-1 text-neutral-700 font-medium hover:text-black cursor-pointer focus:outline-none">
+                <span className="underline decoration-neutral-300 underline-offset-4">{yearBase}</span>
+                <ChevronDown className="w-3 h-3 text-neutral-400" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[6rem] p-1 bg-white border border-neutral-200 shadow-md rounded-lg font-mono text-xs z-50">
+                {selectableYears.map((yr) => (
+                  <DropdownMenuItem
+                    key={yr}
+                    onClick={() => setYearBase(yr)}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer"
+                  >
+                    <span>{yr}</span>
+                    {yearBase === yr && <Check className="w-3.5 h-3.5" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <span className="text-neutral-300 mx-0.5">vs</span>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger className="inline-flex items-center gap-1 text-neutral-950 font-semibold hover:text-black cursor-pointer focus:outline-none">
+                <span className="underline decoration-neutral-900 underline-offset-4">{yearCurrent}</span>
+                <ChevronDown className="w-3 h-3 text-neutral-400" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[6rem] p-1 bg-white border border-neutral-200 shadow-md rounded-lg font-mono text-xs z-50">
+                {selectableYears.map((yr) => (
+                  <DropdownMenuItem
+                    key={yr}
+                    onClick={() => setYearCurrent(yr)}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer"
+                  >
+                    <span>{yr}</span>
+                    {yearCurrent === yr && <Check className="w-3.5 h-3.5" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-neutral-400">Mes:</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger className="inline-flex items-center gap-1 text-neutral-900 font-medium hover:text-black cursor-pointer focus:outline-none">
+                <span className="underline decoration-neutral-300 underline-offset-4">
+                  {selectedMonth === "ALL" ? "Todos los meses" : selectedMonth}
+                </span>
+                <ChevronDown className="w-3 h-3 text-neutral-400" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[10rem] p-1 bg-white border border-neutral-200 shadow-md rounded-lg font-mono text-xs z-50">
                 <DropdownMenuItem
-                  key={m}
-                  onClick={() => setSelectedMonth(m)}
+                  onClick={() => setSelectedMonth("ALL")}
                   className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer"
                 >
-                  <span>{m}</span>
-                  {selectedMonth === m && <Check className="w-3.5 h-3.5" />}
+                  <span>Todos los meses</span>
+                  {selectedMonth === "ALL" && <Check className="w-3.5 h-3.5" />}
                 </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                {MONTH_ORDER.map((m) => (
+                  <DropdownMenuItem
+                    key={m}
+                    onClick={() => setSelectedMonth(m)}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer"
+                  >
+                    <span>{m}</span>
+                    {selectedMonth === m && <Check className="w-3.5 h-3.5" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
 
-      {/* KPIs Row (Clean typographic, zero boxed cards) */}
+      {/* KPIs Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 pb-4 border-b border-neutral-100">
         <div>
-          <p className="text-xs text-neutral-500">Operaciones 2025</p>
-          <p className="text-2xl font-semibold text-neutral-700 font-mono mt-1">{formatNumber(total2025)}</p>
+          <p className="text-xs text-neutral-500">Operaciones {yearBase}</p>
+          <p className="text-2xl font-semibold text-neutral-700 font-mono mt-1">{formatNumber(totalBase)}</p>
         </div>
         <div>
-          <p className="text-xs text-neutral-500">Operaciones 2026</p>
-          <p className="text-2xl font-semibold text-neutral-950 font-mono mt-1">{formatNumber(total2026)}</p>
+          <p className="text-xs text-neutral-500">Operaciones {yearCurrent}</p>
+          <p className="text-2xl font-semibold text-neutral-950 font-mono mt-1">{formatNumber(totalCurrent)}</p>
         </div>
         <div>
           <p className="text-xs text-neutral-500">Diferencia Ventas</p>
-          <p className={cn("text-2xl font-semibold font-mono mt-1", diffVentas >= 0 ? "text-emerald-700" : "text-neutral-600")}>
+          <p className={cn("text-2xl font-semibold font-mono mt-1", diffVentas >= 0 ? "text-emerald-700" : "text-[#D94E28]")}>
             {diffVentas > 0 ? `+${formatNumber(diffVentas)}` : formatNumber(diffVentas)}
           </p>
         </div>
         <div>
           <p className="text-xs text-neutral-500">% Crecimiento</p>
-          <p className={cn("text-2xl font-semibold font-mono mt-1", pctCrecimiento >= 0 ? "text-emerald-700" : "text-neutral-600")}>
+          <p className={cn("text-2xl font-semibold font-mono mt-1", pctCrecimiento >= 0 ? "text-emerald-700" : "text-[#D94E28]")}>
             {pctCrecimiento > 0 ? `+${pctCrecimiento.toFixed(1)}%` : `${pctCrecimiento.toFixed(1)}%`}
           </p>
         </div>
@@ -188,16 +257,17 @@ export function YoYComparisonView({ rawData }: YoYComparisonViewProps) {
 
       {/* Charts Stack: Line Chart above, Zone Comparison below */}
       <div className="space-y-8">
-        {/* Line Chart: Comparativo 2025 - 2026 */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-neutral-900">Comparativo 2025 – 2026</h3>
+            <h3 className="text-sm font-semibold text-neutral-900">
+              Comparativo {yearBase} – {yearCurrent}
+            </h3>
             <div className="flex items-center gap-4 text-[11px] font-mono">
               <span className="inline-flex items-center gap-1.5 text-neutral-500">
-                <span className="w-2.5 h-0.5 bg-neutral-400 inline-block" /> 2025
+                <span className="w-2.5 h-0.5 bg-neutral-400 inline-block" /> {yearBase}
               </span>
               <span className="inline-flex items-center gap-1.5 text-neutral-900 font-medium">
-                <span className="w-2.5 h-0.5 bg-neutral-950 inline-block" /> 2026
+                <span className="w-2.5 h-0.5 bg-emerald-600 inline-block" /> {yearCurrent}
               </span>
             </div>
           </div>
@@ -216,34 +286,34 @@ export function YoYComparisonView({ rawData }: YoYComparisonViewProps) {
                     color: "#fff",
                   }}
                 />
-                <Line type="monotone" dataKey="ventas2025" name="2025" stroke="#a3a3a3" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="ventas2026" name="2026" stroke="#171717" strokeWidth={2.5} dot={{ r: 2.5 }} />
+                <Line type="monotone" dataKey="ventasBase" name={yearBase} stroke="#a3a3a3" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="ventasCurrent" name={yearCurrent} stroke="#059669" strokeWidth={2.5} dot={{ r: 2.5 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Bar Chart: Comparativo por Zona (ElevenLabs-inspired silk vertical fade bars, mobile friendly) */}
+        {/* Bar Chart: Comparativo por Zona (ElevenLabs silk vertical fade bars) */}
         <div className="border-t border-neutral-100 pt-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-neutral-900">Comparativo por Zona</h3>
             <div className="flex items-center gap-4 text-[11px] font-mono">
               <span className="inline-flex items-center gap-1.5 text-neutral-500">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#CFCFD4] inline-block" /> 2025
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#CFCFD4] inline-block" /> {yearBase}
               </span>
               <span className="inline-flex items-center gap-1.5 text-neutral-900 font-medium">
                 <span
                   className="w-2.5 h-2.5 rounded-xs inline-block"
                   style={{ background: "linear-gradient(135deg, #D94E28 0%, #F39776 100%)" }}
                 />{" "}
-                2026
+                {yearCurrent}
               </span>
             </div>
           </div>
 
           {(() => {
             const maxZ = Math.max(
-              ...zoneComparisonData.map((z) => Math.max(z.ventas2025, z.ventas2026)),
+              ...zoneComparisonData.map((z) => Math.max(z.ventasBase, z.ventasCurrent)),
               1
             );
             const ticks = [Math.round(maxZ), Math.round(maxZ * 0.66), Math.round(maxZ * 0.33), 0];
@@ -273,43 +343,40 @@ export function YoYComparisonView({ rawData }: YoYComparisonViewProps) {
 
                 <div className="relative h-64 w-full pt-6 flex items-end justify-between gap-2 sm:gap-5 pl-2 pr-1 z-10 overflow-x-auto no-scrollbar">
                   {zoneComparisonData.map((z) => {
-                    const h25 = z.ventas2025 > 0 ? Math.max(10, Math.round((z.ventas2025 / maxZ) * 86)) : 2;
-                    const h26 = z.ventas2026 > 0 ? Math.max(10, Math.round((z.ventas2026 / maxZ) * 86)) : 2;
-                    const diff = z.ventas2026 - z.ventas2025;
-                    const pct = z.ventas2025 > 0 ? (diff / z.ventas2025) * 100 : 0;
+                    const hBase = z.ventasBase > 0 ? Math.max(10, Math.round((z.ventasBase / maxZ) * 86)) : 2;
+                    const hCurr = z.ventasCurrent > 0 ? Math.max(10, Math.round((z.ventasCurrent / maxZ) * 86)) : 2;
+                    const diff = z.ventasCurrent - z.ventasBase;
+                    const pct = z.ventasBase > 0 ? (diff / z.ventasBase) * 100 : 0;
 
                     return (
                       <div
                         key={z.zona}
                         className="flex flex-col items-center gap-2 h-full justify-end flex-1 min-w-[56px] group"
-                        title={`${z.zona}: 2026 (${formatNumber(z.ventas2026)}) vs 2025 (${formatNumber(z.ventas2025)})`}
                       >
                         <div className="w-full h-full flex items-end justify-center gap-1.5 sm:gap-2">
-                          {/* 2025 Soft Silver Silk-Fade Bar */}
                           <div className="flex flex-col items-center justify-end h-full w-5 sm:w-8">
                             <span className="text-[9px] font-mono text-neutral-400 mb-1 hidden sm:block">
-                              {formatNumber(z.ventas2025)}
+                              {formatNumber(z.ventasBase)}
                             </span>
                             <div
                               style={{
                                 ...maskStyle,
                                 background: "linear-gradient(180deg, #CFCFD4 0%, #DCDCE1 100%)",
-                                height: `${h25}%`,
+                                height: `${hBase}%`,
                               }}
                               className="w-full rounded-t-[7px] transition-all duration-300 group-hover:brightness-95"
                             />
                           </div>
 
-                          {/* 2026 Highlighted ElevenLabs Coral-Silk Fade Bar */}
                           <div className="flex flex-col items-center justify-end h-full w-5 sm:w-8">
                             <span className="text-[9px] font-mono font-semibold text-[#D94E28] mb-1">
-                              {formatNumber(z.ventas2026)}
+                              {formatNumber(z.ventasCurrent)}
                             </span>
                             <div
                               style={{
                                 ...maskStyle,
                                 background: "linear-gradient(128deg, #D94E28 0%, #E6653D 34%, #F39776 52%, #DC542E 74%, #EA7A57 100%)",
-                                height: `${h26}%`,
+                                height: `${hCurr}%`,
                               }}
                               className="w-full rounded-t-[7px] transition-all duration-300 group-hover:brightness-95"
                             />
@@ -320,8 +387,8 @@ export function YoYComparisonView({ rawData }: YoYComparisonViewProps) {
                           <span className="text-[10px] sm:text-[11px] font-sans text-neutral-700 font-medium block truncate max-w-[78px]">
                             {z.zona}
                           </span>
-                          {z.ventas2025 > 0 && (
-                            <span className={cn("text-[9px] font-mono", diff >= 0 ? "text-emerald-700" : "text-neutral-400")}>
+                          {z.ventasBase > 0 && (
+                            <span className={cn("text-[9px] font-mono", diff >= 0 ? "text-emerald-700" : "text-[#D94E28]")}>
                               {diff >= 0 ? `+${pct.toFixed(0)}%` : `${pct.toFixed(0)}%`}
                             </span>
                           )}

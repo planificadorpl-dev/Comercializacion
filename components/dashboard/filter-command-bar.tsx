@@ -21,6 +21,9 @@ export interface FilterState {
 
 interface FilterCommandBarProps {
   currentFilters: FilterState;
+  availableYears?: string[];
+  latestYear?: string;
+  compareYearsLabel?: string;
   options: {
     advisors: string[];
     zones: string[];
@@ -39,6 +42,9 @@ interface FilterCommandBarProps {
 
 export function FilterCommandBar({
   currentFilters,
+  availableYears = [],
+  latestYear,
+  compareYearsLabel,
   options,
   onFilterChange,
   onDateChange,
@@ -119,11 +125,12 @@ export function FilterCommandBar({
   currentFilters.statuses.forEach((st) => activeChips.push({ category: "statuses", label: "Estatus", value: st }));
   currentFilters.technicians.forEach((t) => activeChips.push({ category: "technicians", label: "Técnico", value: t }));
 
+  const defaultYr = latestYear || availableYears[0] || String(new Date().getFullYear());
   const hasActiveFilters =
     activeChips.length > 0 ||
     Boolean(currentFilters.dateFrom) ||
     Boolean(currentFilters.dateTo) ||
-    (currentFilters.year && currentFilters.year !== "2026");
+    Boolean(currentFilters.year && currentFilters.year !== defaultYr);
 
   return (
     <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 text-xs font-mono select-none w-full justify-between sm:justify-start">
@@ -310,11 +317,11 @@ export function FilterCommandBar({
         )}
       </div>
 
-      {/* Minimalist Year & YoY Switcher (Inline, zero boxes per visual rules) */}
+      {/* Minimalist Dynamic Year & YoY Switcher */}
       <div className="flex items-center gap-2.5 text-xs shrink-0 px-1">
         <span className="text-neutral-400 text-[11px] hidden md:inline">Año:</span>
-        {(["2026", "2025", "ALL"] as const).map((yr) => {
-          const active = !isComparingYears && (currentFilters.year || "2026") === yr;
+        {[...(availableYears.length > 0 ? availableYears : [defaultYr]), "ALL"].map((yr) => {
+          const active = !isComparingYears && (currentFilters.year || defaultYr) === yr;
           return (
             <button
               key={yr}
@@ -331,7 +338,7 @@ export function FilterCommandBar({
             </button>
           );
         })}
-        {onToggleCompareYears && (
+        {onToggleCompareYears && compareYearsLabel && (
           <>
             <span className="text-neutral-200 select-none">|</span>
             <button
@@ -343,9 +350,9 @@ export function FilterCommandBar({
                   ? "text-neutral-950 font-semibold underline decoration-neutral-900 underline-offset-4"
                   : "text-neutral-400 hover:text-neutral-800"
               )}
-              title="Comparar rendimiento mes a mes 2026 vs 2025"
+              title={`Comparar rendimiento mes a mes ${compareYearsLabel}`}
             >
-              2026 vs 2025
+              {compareYearsLabel}
             </button>
           </>
         )}

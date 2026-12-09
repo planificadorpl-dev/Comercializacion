@@ -50,8 +50,10 @@ export function getCurrentSpanishMonth(): string {
   return MONTH_ORDER[currentMonthIdx] || "Noviembre";
 }
 
+const DEFAULT_YEAR = String(new Date().getFullYear());
+
 const INITIAL_FILTERS: FilterState = {
-  year: "2026",
+  year: DEFAULT_YEAR,
   advisors: [],
   zones: [],
   statuses: [],
@@ -252,10 +254,28 @@ export default function DashboardPage() {
     });
   };
 
-  // Helper for year matching across installations and solicitudes
-  const activeYear = filters.year || "2026";
-  const isYear2025 = activeYear === "2025";
-  const isYear2026 = activeYear === "2026";
+  // Dynamic available years detected from dataset (sorted descending: e.g. ["2026", "2025"])
+  const availableYears = useMemo(() => {
+    const set = new Set<string>();
+    rawData.forEach((d) => {
+      const yr = d.anio || (d.fecha ? String(d.fecha).slice(0, 4) : "");
+      if (/^\d{4}$/.test(yr)) set.add(yr);
+    });
+    const list = Array.from(set).sort((a, b) => Number(b) - Number(a));
+    return list.length > 0 ? list : [DEFAULT_YEAR];
+  }, [rawData]);
+
+  const latestYear = availableYears[0] || DEFAULT_YEAR;
+  const activeYear = filters.year || latestYear;
+  const compareYear =
+    activeYear !== "ALL"
+      ? availableYears.find((y) => Number(y) < Number(activeYear)) || String(Number(activeYear) - 1)
+      : availableYears[1] || String(Number(latestYear) - 1);
+  const canComparePrevYear = activeYear !== "ALL" && availableYears.includes(compareYear);
+  const yoyChartCurrentYear = activeYear !== "ALL" ? activeYear : latestYear;
+  const yoyChartPrevYear =
+    availableYears.find((y) => Number(y) < Number(yoyChartCurrentYear)) ||
+    String(Number(yoyChartCurrentYear) - 1);
 
   const isItemInActiveYear = useCallback(
     (item: { fecha?: string | null; anio?: string | null }) => {
@@ -266,12 +286,11 @@ export default function DashboardPage() {
     [activeYear]
   );
 
-  // Baseline 2025 installations matching active dimensional filters (Zone, Sector, Advisor, Technician, Status, Oficina)
-  // Enables direct 2026 vs 2025 matching across KPIs, Monthly Chart, Zones, and Technicians
-  const matched2025WithoutMonthOrDate = useMemo(() => {
+  // Baseline previous-year installations matching active dimensional filters (Zone, Sector, Advisor, Technician, Status, Oficina)
+  const matchedPrevYearWithoutMonthOrDate = useMemo(() => {
     return rawData.filter((item) => {
       const yr = item.anio || (item.fecha ? String(item.fecha).slice(0, 4) : "");
-      if (yr !== "2025") return false;
+      if (yr !== yoyChartPrevYear) return false;
       const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
       const matchZone = isZoneMatched(item.zona);
       const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
@@ -283,13 +302,13 @@ export default function DashboardPage() {
       const matchOficina = filters.oficinas.length === 0 || filters.oficinas.includes(item.oficina);
       return matchAdvisor && matchZone && matchStatus && matchSector && matchTechnician && matchOficina;
     });
-  }, [rawData, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.technicians, filters.oficinas]);
+  }, [rawData, yoyChartPrevYear, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.technicians, filters.oficinas]);
 
-  // Baseline 2026 installations matching active dimensional filters (used by 2026 vs 2025 chart regardless of active year tab)
-  const matched2026WithoutMonthOrDate = useMemo(() => {
+  // Baseline current-year installations matching active dimensional filters (used by YoY chart regardless of active year)
+  const matchedCurrentYearWithoutMonthOrDate = useMemo(() => {
     return rawData.filter((item) => {
       const yr = item.anio || (item.fecha ? String(item.fecha).slice(0, 4) : "");
-      if (yr !== "2026") return false;
+      if (yr !== yoyChartCurrentYear) return false;
       const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
       const matchZone = isZoneMatched(item.zona);
       const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
@@ -302,7 +321,7 @@ export default function DashboardPage() {
       const matchOficina = filters.oficinas.length === 0 || filters.oficinas.includes(item.oficina);
       return matchAdvisor && matchZone && matchStatus && matchSector && matchPlan && matchTechnician && matchOficina;
     });
-  }, [rawData, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.technicians, filters.oficinas]);
+  }, [rawData, yoyChartCurrentYear, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.technicians, filters.oficinas]);
 
   // Filter Logic for Cuadro Diario without month and without date (used for trend charts)
   const filteredDataWithoutMonthOrDate = useMemo(() => {
@@ -730,7 +749,7 @@ export default function DashboardPage() {
   const handleFilterChange = (type: keyof FilterState, value: string) => {
     if (type === "year") {
       setFilters((prev) => ({ ...prev, year: value, dateFrom: "", dateTo: "" }));
-      if (trendViewMode === "yoyComparison" && value !== "2026") {
+      if (trendViewMode === "yoyComparison" && value === "ALL") {
         setTrendViewMode("monthly");
       }
       return;
@@ -792,98 +811,121 @@ export default function DashboardPage() {
     }));
   };
 
-  // Interannual (YoY) 2026 vs 2025 Monthly Series + Active Period KPI Match
+  // Dynamic Interannual (YoY) Monthly Series (active/latest year vs previous year)
   const yoyMonthlyData = useMemo(() => {
-    const map26: Record<string, number> = {};
-    const map25: Record<string, number> = {};
-    matched2026WithoutMonthOrDate.forEach((item) => {
+    const mapCurr: Record<string, number> = {};
+    const mapPrev: Record<string, number> = {};
+    matchedCurrentYearWithoutMonthOrDate.forEach((item) => {
       const m = formatProperCase(item.mes || "");
-      if (m && m !== "N/a") map26[m] = (map26[m] || 0) + 1;
+      if (m && m !== "N/a") mapCurr[m] = (mapCurr[m] || 0) + 1;
     });
-    matched2025WithoutMonthOrDate.forEach((item) => {
+    matchedPrevYearWithoutMonthOrDate.forEach((item) => {
       const m = formatProperCase(item.mes || "");
-      if (m && m !== "N/a") map25[m] = (map25[m] || 0) + 1;
+      if (m && m !== "N/a") mapPrev[m] = (mapPrev[m] || 0) + 1;
     });
 
-    return MONTH_ORDER.filter((m) => (map26[m] || 0) > 0 || (map25[m] || 0) > 0).map((m) => {
-      const maxDay26 = getMaxDayForMonth(matched2026WithoutMonthOrDate, m);
-      const isPartial26 = (map26[m] || 0) > 0 && maxDay26 < 28;
-      let val25Mtd = map25[m] || 0;
-      if (isPartial26) {
+    return MONTH_ORDER.filter((m) => (mapCurr[m] || 0) > 0 || (mapPrev[m] || 0) > 0).map((m) => {
+      const maxDayCurr = getMaxDayForMonth(matchedCurrentYearWithoutMonthOrDate, m);
+      const isPartialCurr = (mapCurr[m] || 0) > 0 && maxDayCurr < 28;
+      let valPrevMtd = mapPrev[m] || 0;
+      if (isPartialCurr) {
         const mUpper = m.toUpperCase();
-        val25Mtd = matched2025WithoutMonthOrDate.filter((it) => {
+        valPrevMtd = matchedPrevYearWithoutMonthOrDate.filter((it) => {
           if ((it.mes || "").toUpperCase() !== mUpper) return false;
           const d = getDayFromDate(it.fecha);
-          return d > 0 && d <= maxDay26;
+          return d > 0 && d <= maxDayCurr;
         }).length;
       }
       return {
         name: m,
-        value2026: map26[m] || 0,
-        value2025: map25[m] || 0,
-        value2025Mtd: val25Mtd,
-        isPartial2026: isPartial26,
-        maxDay2026: maxDay26,
+        valueCurrent: mapCurr[m] || 0,
+        valuePrev: mapPrev[m] || 0,
+        valuePrevMtd: valPrevMtd,
+        isPartialCurrent: isPartialCurr,
+        maxDayCurrent: maxDayCurr,
       };
     });
-  }, [matched2026WithoutMonthOrDate, matched2025WithoutMonthOrDate]);
+  }, [matchedCurrentYearWithoutMonthOrDate, matchedPrevYearWithoutMonthOrDate]);
 
-  // Matched 2025 rows for the exact active month & MTD cutoff when viewing 2026
-  const matched2025ForActivePeriod = useMemo(() => {
-    if (!isYear2026) return [];
-    const filterByMonthAndCutoff = (items: Installation[]) => {
-      return items.filter((item) => {
-        const matchMonth =
-          filters.months.length === 0 ||
-          filters.months.some((m) => m.toLowerCase() === (item.mes || "").toLowerCase());
-        if (!matchMonth) return false;
-        if (momStats.isPartialMonth && momStats.isSingleMonth) {
-          const d = getDayFromDate(item.fecha);
-          return d > 0 && d <= momStats.maxDay;
-        }
-        return true;
-      });
-    };
-    return filterByMonthAndCutoff(matched2025WithoutMonthOrDate);
-  }, [isYear2026, matched2025WithoutMonthOrDate, filters.months, momStats.isPartialMonth, momStats.isSingleMonth, momStats.maxDay]);
+  // Matched previous-year rows for the exact active month & MTD cutoff
+  const matchedPrevYearForActivePeriod = useMemo(() => {
+    if (!canComparePrevYear) return [];
+    return matchedPrevYearWithoutMonthOrDate.filter((item) => {
+      const matchMonth =
+        filters.months.length === 0 ||
+        filters.months.some((m) => m.toLowerCase() === (item.mes || "").toLowerCase());
+      if (!matchMonth) return false;
+      if (momStats.isPartialMonth && momStats.isSingleMonth) {
+        const d = getDayFromDate(item.fecha);
+        return d > 0 && d <= momStats.maxDay;
+      }
+      return true;
+    });
+  }, [canComparePrevYear, matchedPrevYearWithoutMonthOrDate, filters.months, momStats.isPartialMonth, momStats.isSingleMonth, momStats.maxDay]);
 
   const yoyKPIStats = useMemo(() => {
-    if (!isYear2026 || matched2025WithoutMonthOrDate.length === 0) return null;
-    const inst2025 = matched2025ForActivePeriod.length;
-    const nuevos2025 = matched2025ForActivePeriod.filter((i) => isNuevoServicioStatus(i.estatus)).length;
-    const instDeltaPct = inst2025 > 0 ? ((totalInstalaciones - inst2025) / inst2025) * 100 : null;
+    if (!canComparePrevYear || matchedPrevYearWithoutMonthOrDate.length === 0) return null;
+    const instPrev = matchedPrevYearForActivePeriod.length;
+    const nuevosPrev = matchedPrevYearForActivePeriod.filter((i) => isNuevoServicioStatus(i.estatus)).length;
+    const instDeltaPct = instPrev > 0 ? ((totalInstalaciones - instPrev) / instPrev) * 100 : null;
     const currentNuevos = metrics?.counters?.nuevosServicios || 0;
-    const nuevosDeltaPct = nuevos2025 > 0 ? ((currentNuevos - nuevos2025) / nuevos2025) * 100 : null;
+    const nuevosDeltaPct = nuevosPrev > 0 ? ((currentNuevos - nuevosPrev) / nuevosPrev) * 100 : null;
     return {
-      inst2025,
+      prevYearShort: `’${compareYear.slice(-2)}`,
+      instPrev,
       instDeltaPct,
-      nuevos2025,
+      nuevosPrev,
       nuevosDeltaPct,
     };
-  }, [isYear2026, matched2025WithoutMonthOrDate.length, matched2025ForActivePeriod, totalInstalaciones, metrics?.counters?.nuevosServicios]);
+  }, [canComparePrevYear, compareYear, matchedPrevYearWithoutMonthOrDate.length, matchedPrevYearForActivePeriod, totalInstalaciones, metrics?.counters?.nuevosServicios]);
+
+  // Dynamic data-availability flags for the active year (no hardcoded year checks)
+  const hasSolicitudesInYear = useMemo(
+    () => activeYear === "ALL" || rawSolicitudes.some(isItemInActiveYear),
+    [activeYear, rawSolicitudes, isItemInActiveYear]
+  );
+  const hasRoutersInYear = useMemo(
+    () =>
+      filteredDataWithoutMonthOrDate.some(
+        (i) => Boolean(i.router && i.router !== "0" && i.router.toUpperCase() !== "NO" && i.router !== "-")
+      ),
+    [filteredDataWithoutMonthOrDate]
+  );
+  const hasTvInYear = useMemo(
+    () => filteredDataWithoutMonthOrDate.some((i) => (i.power_go || "").toUpperCase() === "SI"),
+    [filteredDataWithoutMonthOrDate]
+  );
+  const hasPlansInYear = useMemo(
+    () =>
+      filteredDataWithoutMonthOrDate.some((i) => {
+        const p = (i.plan || "").trim().toLowerCase();
+        return Boolean(p && p !== "n/a" && p !== "na" && p !== "sin plan");
+      }),
+    [filteredDataWithoutMonthOrDate]
+  );
 
   // Full monthly trend calculated from filteredDataWithoutMonthOrDate so all 12 months stay available in the chart
   const monthlyTrendData = useMemo(() => {
     const counts: Record<string, number> = {};
-    const counts2025: Record<string, number> = {};
+    const countsPrev: Record<string, number> = {};
     filteredDataWithoutMonthOrDate.forEach((item) => {
       const m = formatProperCase(item.mes || "N/A");
       if (m && m !== "N/a") {
         counts[m] = (counts[m] || 0) + 1;
       }
     });
-    if (isYear2026) {
-      matched2025WithoutMonthOrDate.forEach((item) => {
+    if (canComparePrevYear) {
+      matchedPrevYearWithoutMonthOrDate.forEach((item) => {
         const m = formatProperCase(item.mes || "N/A");
         if (m && m !== "N/a") {
-          counts2025[m] = (counts2025[m] || 0) + 1;
+          countsPrev[m] = (countsPrev[m] || 0) + 1;
         }
       });
     }
     return Object.entries(counts)
-      .map(([name, value]) => ({ name, value, subValue: isYear2026 ? counts2025[name] : undefined }))
+      .map(([name, value]) => ({ name, value, subValue: canComparePrevYear ? countsPrev[name] : undefined }))
       .sort((a, b) => getMonthIndex(a.name) - getMonthIndex(b.name));
-  }, [filteredDataWithoutMonthOrDate, isYear2026, matched2025WithoutMonthOrDate]);
+  }, [filteredDataWithoutMonthOrDate, canComparePrevYear, matchedPrevYearWithoutMonthOrDate]);
 
   const monthlySolicitudesData = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -953,15 +995,15 @@ export default function DashboardPage() {
     });
     const sortedMonths = Object.keys(monthCounts).sort((a, b) => getMonthIndex(a) - getMonthIndex(b));
 
-    // 2. Count by zone in current filtered scope (for current card values) + matched 2025 zone counts
+    // 2. Count by zone in current filtered scope + matched previous year zone counts
     const currentZoneCounts: Record<string, number> = {};
     filteredData.forEach((item) => {
       const z = formatProperCase(String(item.zona || "N/A"));
       currentZoneCounts[z] = (currentZoneCounts[z] || 0) + 1;
     });
     const yoyZoneCounts: Record<string, number> = {};
-    if (isYear2026) {
-      matched2025ForActivePeriod.forEach((item) => {
+    if (canComparePrevYear) {
+      matchedPrevYearForActivePeriod.forEach((item) => {
         const z = formatProperCase(String(item.zona || "N/A"));
         yoyZoneCounts[z] = (yoyZoneCounts[z] || 0) + 1;
       });
@@ -1023,13 +1065,13 @@ export default function DashboardPage() {
         return {
           name,
           value: val,
-          yoyValue: isYear2026 ? (yoyZoneCounts[name] ?? 0) : undefined,
+          yoyValue: canComparePrevYear ? (yoyZoneCounts[name] ?? 0) : undefined,
           history,
           isPositive,
         };
       })
       .sort((a, b) => b.value - a.value);
-  }, [filteredData, filteredDataWithoutMonthOrDate, filters.months, isYear2026, matched2025ForActivePeriod]);
+  }, [filteredData, filteredDataWithoutMonthOrDate, filters.months, canComparePrevYear, matchedPrevYearForActivePeriod]);
 
   // Real multi-month historical trend for each technician (keeps all technicians visible for comparison and allows switching)
   const techsWithAnnualHistory = useMemo(() => {
@@ -1090,12 +1132,12 @@ export default function DashboardPage() {
       });
     }
 
-    // Matched 2025 tickets per canonical technician (without technician filter so all technicians show their ’25 match)
+    // Matched previous-year tickets per canonical technician
     const yoyTechCounts: Record<string, number> = {};
-    if (isYear2026) {
+    if (canComparePrevYear) {
       rawData.forEach((item) => {
         const yr = item.anio || (item.fecha ? String(item.fecha).slice(0, 4) : "");
-        if (yr !== "2025") return;
+        if (yr !== compareYear) return;
         const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
         const matchZone = isZoneMatched(item.zona);
         const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
@@ -1135,14 +1177,14 @@ export default function DashboardPage() {
         return {
           name,
           value: stats.count,
-          yoyValue: isYear2026 && yoyTechCounts[name] ? yoyTechCounts[name] : undefined,
+          yoyValue: canComparePrevYear && yoyTechCounts[name] ? yoyTechCounts[name] : undefined,
           equipo: stats.team,
           history,
           isPositive,
         };
       })
       .sort((a, b) => b.value - a.value);
-  }, [filteredDataWithoutTechnician, filteredDataWithoutTechnicianOrMonthOrDate, filters.months, isYear2026, rawData, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.oficinas, momStats.isPartialMonth, momStats.isSingleMonth, momStats.maxDay]);
+  }, [filteredDataWithoutTechnician, filteredDataWithoutTechnicianOrMonthOrDate, filters.months, canComparePrevYear, compareYear, rawData, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.oficinas, momStats.isPartialMonth, momStats.isSingleMonth, momStats.maxDay]);
 
   // Real multi-month and MoM historical comparison for each advisor
   const advisorsWithMoM = useMemo(() => {
@@ -1486,6 +1528,9 @@ export default function DashboardPage() {
           <div className="w-full pb-2 border-b border-neutral-100">
             <FilterCommandBar
               currentFilters={filters}
+              availableYears={availableYears}
+              latestYear={latestYear}
+              compareYearsLabel={availableYears.length >= 2 ? `${yoyChartCurrentYear} vs ${yoyChartPrevYear}` : undefined}
               options={{
                 advisors: options.advisors,
                 zones: options.zones,
@@ -1503,7 +1548,7 @@ export default function DashboardPage() {
                 if (trendViewMode === "yoyComparison") {
                   setTrendViewMode("monthly");
                 } else {
-                  setFilters((prev) => ({ ...prev, year: "2026" }));
+                  setFilters((prev) => ({ ...prev, year: yoyChartCurrentYear }));
                   setTrendViewMode("yoyComparison");
                 }
               }}
@@ -1554,8 +1599,8 @@ export default function DashboardPage() {
                         }`
                       : filters.dateFrom && filters.dateFrom === filters.dateTo
                       ? `Día ${filters.dateFrom.split("-")[2]} filtrado`
-                      : yoyKPIStats && yoyKPIStats.inst2025 > 0
-                      ? `${momStats.isPartialMonth ? `al d.${momStats.maxDay} ` : ""}en ’25: ${formatNumber(yoyKPIStats.inst2025)} (${
+                      : yoyKPIStats && yoyKPIStats.instPrev > 0
+                      ? `${momStats.isPartialMonth ? `al d.${momStats.maxDay} ` : ""}en ${yoyKPIStats.prevYearShort}: ${formatNumber(yoyKPIStats.instPrev)} (${
                           (yoyKPIStats.instDeltaPct ?? 0) >= 0 ? "+" : ""
                         }${(yoyKPIStats.instDeltaPct ?? 0).toFixed(1)}% YoY)`
                       : momStats.isPartialMonth && momStats.inst.prevMonth
@@ -1569,10 +1614,10 @@ export default function DashboardPage() {
                 />
                 <KPICard
                   label="Solicitudes"
-                  value={isYear2025 ? "—" : formatNumber(totalSolicitudes)}
+                  value={!hasSolicitudesInYear ? "—" : formatNumber(totalSolicitudes)}
                   trend={{
-                    value: isYear2025
-                      ? "Sin registro ’25"
+                    value: !hasSolicitudesInYear
+                      ? `Sin registro ’${activeYear.slice(-2)}`
                       : filters.dateFrom && filters.dateFrom === filters.dateTo
                       ? "Día activo"
                       : momStats.isSingleMonth && momStats.sol.prevMonth
@@ -1583,8 +1628,8 @@ export default function DashboardPage() {
                       : true,
                   }}
                   subValue={
-                    isYear2025
-                      ? "no registrado en tabla 2025"
+                    !hasSolicitudesInYear
+                      ? `no registrado en tabla ${activeYear}`
                       : shareContextStats?.type === "advisor"
                       ? `${shareContextStats.solShare !== null ? shareContextStats.solShare.toFixed(1) : "0.0"}% del total • demandas de ${formatProperCase(shareContextStats.name)}`
                       : shareContextStats?.type === "technician"
@@ -1613,8 +1658,8 @@ export default function DashboardPage() {
                   subValue={
                     shareContextStats
                       ? `${shareContextStats.nuevosShare.toFixed(1)}% del total • altas de ${formatProperCase(shareContextStats.name)}`
-                      : yoyKPIStats && yoyKPIStats.nuevos2025 > 0
-                      ? `${momStats.isPartialMonth ? `al d.${momStats.maxDay} ` : ""}en ’25: ${formatNumber(yoyKPIStats.nuevos2025)} (${
+                      : yoyKPIStats && yoyKPIStats.nuevosPrev > 0
+                      ? `${momStats.isPartialMonth ? `al d.${momStats.maxDay} ` : ""}en ${yoyKPIStats.prevYearShort}: ${formatNumber(yoyKPIStats.nuevosPrev)} (${
                           (yoyKPIStats.nuevosDeltaPct ?? 0) >= 0 ? "+" : ""
                         }${(yoyKPIStats.nuevosDeltaPct ?? 0).toFixed(1)}% YoY)`
                       : momStats.isPartialMonth && momStats.nuevos.prevMonth
@@ -1627,10 +1672,10 @@ export default function DashboardPage() {
                 />
                 <KPICard
                   label="Routers Instalados"
-                  value={isYear2025 ? "—" : formatNumber(rawData.length > 0 ? (metrics?.counters?.routerCount || 0) : (kpiSummary?.routerCount || 0))}
+                  value={!hasRoutersInYear ? "—" : formatNumber(rawData.length > 0 ? (metrics?.counters?.routerCount || 0) : (kpiSummary?.routerCount || 0))}
                   trend={{
-                    value: isYear2025
-                      ? "Sin registro ’25"
+                    value: !hasRoutersInYear
+                      ? `Sin registro ’${activeYear.slice(-2)}`
                       : momStats.isSingleMonth && momStats.routers.prevMonth
                       ? `${formatKPIVariation(momStats.routers.currentTotal, momStats.routers.prevTotal, momStats.routers.deltaPct, momStats.routers.isPositive, "Wi-Fi")} vs. ${momStats.routers.prevMonth.slice(0, 3)} (${formatNumber(momStats.routers.prevTotal)})`
                       : `${(((metrics?.counters?.routerCount || 0) / (totalInstalaciones || 1)) * 100).toFixed(1)}% Wi-Fi`,
@@ -1639,8 +1684,8 @@ export default function DashboardPage() {
                       : true,
                   }}
                   subValue={
-                    isYear2025
-                      ? "no registrado en tabla 2025"
+                    !hasRoutersInYear
+                      ? `no registrado en tabla ${activeYear}`
                       : shareContextStats
                       ? `${shareContextStats.routersShare.toFixed(1)}% del total • ${
                           shareContextStats.type === "advisor"
@@ -1657,10 +1702,10 @@ export default function DashboardPage() {
                 />
                 <KPICard
                   label={formatProperCase(tvLabel) || "TV / Servicios"}
-                  value={isYear2025 ? "—" : formatNumber(rawData.length > 0 ? (metrics?.counters?.powerGoCount || 0) : (kpiSummary?.powerGoCount || 0))}
+                  value={!hasTvInYear ? "—" : formatNumber(rawData.length > 0 ? (metrics?.counters?.powerGoCount || 0) : (kpiSummary?.powerGoCount || 0))}
                   trend={{
-                    value: isYear2025
-                      ? "Sin registro ’25"
+                    value: !hasTvInYear
+                      ? `Sin registro ’${activeYear.slice(-2)}`
                       : momStats.isSingleMonth && momStats.tv.prevMonth
                       ? `${formatKPIVariation(momStats.tv.currentTotal, momStats.tv.prevTotal, momStats.tv.deltaPct, momStats.tv.isPositive, "paquetes")} vs. ${momStats.tv.prevMonth.slice(0, 3)} (${formatNumber(momStats.tv.prevTotal)})`
                       : `${(((metrics?.counters?.powerGoCount || 0) / (totalInstalaciones || 1)) * 100).toFixed(1)}% TV`,
@@ -1669,8 +1714,8 @@ export default function DashboardPage() {
                       : true,
                   }}
                   subValue={
-                    isYear2025
-                      ? "no registrado en tabla 2025"
+                    !hasTvInYear
+                      ? `no registrado en tabla ${activeYear}`
                       : shareContextStats
                       ? `${shareContextStats.tvShare.toFixed(1)}% del total • ${
                           shareContextStats.type === "advisor"
@@ -1759,6 +1804,8 @@ export default function DashboardPage() {
                 }
                 data={monthlyTrendData}
                 yoyData={yoyMonthlyData}
+                yoyCurrentYear={yoyChartCurrentYear}
+                yoyPrevYear={yoyChartPrevYear}
                 installations={filteredDataWithoutMonthOrDate}
                 solicitudes={filteredSolicitudesWithoutMonthOrDate}
                 onSelectMonth={handleSelectMonth}
@@ -1876,26 +1923,26 @@ export default function DashboardPage() {
               />
             </div>
 
-            {/* COL 4: PLANES CONTRATADOS (O TIPO DE SERVICIO EN 2025) */}
+            {/* COL 4: PLANES CONTRATADOS (O TIPO DE SERVICIO SI NO HAY PLANES EN EL AÑO) */}
             <div className="min-h-[340px] relative">
               {/* Vertical feathered reference line on left */}
               <div className="hidden md:block absolute left-0 top-6 bottom-6 w-[1px] bg-gradient-to-b from-transparent via-neutral-300 to-transparent pointer-events-none" />
               <PlansCard
-                title={isYear2025 ? "Tipo de Servicio" : "Planes Contratados"}
+                title={!hasPlansInYear ? "Tipo de Servicio" : "Planes Contratados"}
                 subtitle={
-                  isYear2025
+                  !hasPlansInYear
                     ? momStats.isSingleMonth
-                      ? `Residencial vs Corporativo en ${formatProperCase(momStats.selectedMonth)} ’25`
-                      : "Distribución Residencial vs Corporativo en 2025"
+                      ? `Residencial vs Corporativo en ${formatProperCase(momStats.selectedMonth)} ${activeYear}`
+                      : `Distribución Residencial vs Corporativo en ${activeYear}`
                     : momStats.isSingleMonth
                     ? `Velocidades y paquetes en ${formatProperCase(momStats.selectedMonth)}`
                     : "Distribución por velocidades y planes contratados"
                 }
                 currentPeriod={filters.months[0] ? formatProperCase(filters.months[0]) : "Todos los meses"}
-                data={isYear2025 ? (metrics?.charts?.byService || []) : (metrics?.charts?.byPlan || [])}
+                data={!hasPlansInYear ? (metrics?.charts?.byService || []) : (metrics?.charts?.byPlan || [])}
                 totalCount={filteredData.length}
-                onSelectPlan={isYear2025 ? undefined : (plan) => handleFilterChange("plans" as any, plan)}
-                selectedPlan={isYear2025 ? undefined : filters.plans?.[0]}
+                onSelectPlan={!hasPlansInYear ? undefined : (plan) => handleFilterChange("plans" as any, plan)}
+                selectedPlan={!hasPlansInYear ? undefined : filters.plans?.[0]}
               />
             </div>
           </section>
@@ -1903,17 +1950,22 @@ export default function DashboardPage() {
           {/* HORIZONTAL REFERENCE LINE (Feathered at ends) */}
           <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-neutral-300 to-transparent my-2" />
 
-          {/* ROW 3: ASESORES (COMPARATIVO POR MES, ANUAL, 25-26 Y ZONA-SECTOR) */}
+          {/* ROW 3: ASESORES (COMPARATIVO POR MES, ANUAL, INTERANUAL Y ZONA-SECTOR) */}
           <section className="pt-2">
-            <AdvisorsAnalyticsView rawData={rawData} />
+            <AdvisorsAnalyticsView
+              rawData={rawData}
+              availableYears={availableYears}
+              activeYear={activeYear}
+              compareYear={compareYear}
+            />
           </section>
 
           {/* HORIZONTAL REFERENCE LINE (Feathered at ends) */}
           <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-neutral-300 to-transparent my-2" />
 
-          {/* ROW 4: COMPARATIVO INTERANUAL 2025 – 2026 Y POR ZONA */}
+          {/* ROW 4: COMPARATIVO INTERANUAL DINÁMICO Y POR ZONA */}
           <section className="pt-2">
-            <YoYComparisonView rawData={rawData} />
+            <YoYComparisonView rawData={rawData} availableYears={availableYears} />
           </section>
         </div>
       </main>

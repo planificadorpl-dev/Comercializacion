@@ -27,11 +27,11 @@ interface DataPoint {
 
 export interface YoYMonthPoint {
   name: string;
-  value2026: number;
-  value2025: number;
-  value2025Mtd?: number;
-  isPartial2026?: boolean;
-  maxDay2026?: number;
+  valueCurrent: number;
+  valuePrev: number;
+  valuePrevMtd?: number;
+  isPartialCurrent?: boolean;
+  maxDayCurrent?: number;
 }
 
 type TrendViewMode = "monthly" | "daily" | "mtdComparison" | "yoyComparison";
@@ -41,6 +41,8 @@ interface SalesTrendBarChartProps {
   subtitle?: string;
   data: DataPoint[];
   yoyData?: YoYMonthPoint[];
+  yoyCurrentYear?: string;
+  yoyPrevYear?: string;
   installations?: Installation[];
   solicitudes?: Solicitud[];
   onSelectMonth?: (month: string) => void;
@@ -90,6 +92,8 @@ export function SalesTrendBarChart({
   subtitle = "Instalaciones registradas • Mensual",
   data,
   yoyData = [],
+  yoyCurrentYear = "Actual",
+  yoyPrevYear = "Anterior",
   installations = [],
   solicitudes = [],
   onSelectMonth,
@@ -305,7 +309,7 @@ export function SalesTrendBarChart({
                   : "text-neutral-400 hover:text-neutral-800 font-medium"
               )}
             >
-              2026 vs 2025
+              {yoyCurrentYear} vs {yoyPrevYear}
             </button>
           )}
         </div>
@@ -329,7 +333,7 @@ export function SalesTrendBarChart({
       {viewMode === "yoyComparison" ? (
         (() => {
           const maxYoY = Math.max(
-            ...yoyData.map((d) => Math.max(d.value2026, d.value2025)),
+            ...yoyData.map((d) => Math.max(d.valueCurrent, d.valuePrev)),
             1
           );
           const yoyTicks = [
@@ -339,15 +343,14 @@ export function SalesTrendBarChart({
             Math.round(maxYoY * 0.25),
             0,
           ];
-          const total2026 = yoyData.reduce((acc, d) => acc + d.value2026, 0);
-          // Comparable 2025 sum (uses MTD cutoff on partial 2026 months, full month on closed months with 2026 data)
-          const comparable2025 = yoyData.reduce((acc, d) => {
-            if (d.value2026 === 0 && !d.isPartial2026) return acc;
-            return acc + (d.isPartial2026 && typeof d.value2025Mtd === "number" ? d.value2025Mtd : d.value2025);
+          const totalCurrent = yoyData.reduce((acc, d) => acc + d.valueCurrent, 0);
+          const comparablePrev = yoyData.reduce((acc, d) => {
+            if (d.valueCurrent === 0 && !d.isPartialCurrent) return acc;
+            return acc + (d.isPartialCurrent && typeof d.valuePrevMtd === "number" ? d.valuePrevMtd : d.valuePrev);
           }, 0);
-          const full2025 = yoyData.reduce((acc, d) => acc + d.value2025, 0);
-          const yoyDiff = total2026 - comparable2025;
-          const yoyPct = comparable2025 > 0 ? (yoyDiff / comparable2025) * 100 : 0;
+          const fullPrev = yoyData.reduce((acc, d) => acc + d.valuePrev, 0);
+          const yoyDiff = totalCurrent - comparablePrev;
+          const yoyPct = comparablePrev > 0 ? (yoyDiff / comparablePrev) * 100 : 0;
 
           return (
             <div>
@@ -355,7 +358,7 @@ export function SalesTrendBarChart({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-neutral-900 tracking-tight">
-                    Comparativa Interanual 2026 vs 2025
+                    Comparativa Interanual {yoyCurrentYear} vs {yoyPrevYear}
                   </h3>
                   <p className="text-[11px] font-mono text-neutral-500 mt-0.5">
                     Instalaciones homologadas mes a mes • Haz clic en un mes para filtrar el panel
@@ -365,19 +368,19 @@ export function SalesTrendBarChart({
                 <div className="flex items-center gap-4 text-[11px] font-mono">
                   <div className="flex items-center gap-1.5 text-neutral-500">
                     <span className="w-2.5 h-2.5 rounded-xs bg-[#CFCFD4]" />
-                    <span>2025 ({formatNumber(full2025)})</span>
+                    <span>{yoyPrevYear} ({formatNumber(fullPrev)})</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-neutral-900 font-medium">
                     <span
                       className="w-2.5 h-2.5 rounded-xs"
                       style={{ background: "linear-gradient(135deg, #D94E28 0%, #F39776 100%)" }}
                     />
-                    <span>2026 ({formatNumber(total2026)})</span>
+                    <span>{yoyCurrentYear} ({formatNumber(totalCurrent)})</span>
                   </div>
-                  {comparable2025 > 0 && (
+                  {comparablePrev > 0 && (
                     <span className={cn("font-medium", yoyDiff >= 0 ? "text-emerald-700" : "text-neutral-600")}>
                       {yoyDiff >= 0 ? "↑ +" : "↓ "}
-                      {Math.abs(yoyPct).toFixed(1)}% vs ’25
+                      {Math.abs(yoyPct).toFixed(1)}% vs ’{yoyPrevYear.slice(-2)}
                     </span>
                   )}
                 </div>
@@ -403,13 +406,10 @@ export function SalesTrendBarChart({
                 </div>
 
                 <div className="relative h-56 w-full pt-10 flex items-end justify-between pl-2 pr-1 sm:px-6 z-10 overflow-visible">
-                  {yoyData.map((d, index) => {
-                    const h25 = d.value2025 > 0 ? Math.max(10, Math.round((d.value2025 / maxYoY) * 88)) : 2;
-                    const h26 = d.value2026 > 0 ? Math.max(10, Math.round((d.value2026 / maxYoY) * 88)) : 2;
+                  {yoyData.map((d) => {
+                    const hPrev = d.valuePrev > 0 ? Math.max(10, Math.round((d.valuePrev / maxYoY) * 88)) : 2;
+                    const hCurr = d.valueCurrent > 0 ? Math.max(10, Math.round((d.valueCurrent / maxYoY) * 88)) : 2;
                     const isSelected = Boolean(selectedMonth && selectedMonth.toLowerCase() === d.name.toLowerCase());
-                    const base25 = d.isPartial2026 && typeof d.value2025Mtd === "number" ? d.value2025Mtd : d.value2025;
-                    const diff = d.value2026 - base25;
-                    const pct = base25 > 0 ? (diff / base25) * 100 : 0;
 
                     return (
                       <div
@@ -418,28 +418,26 @@ export function SalesTrendBarChart({
                         className="flex flex-col items-center gap-1.5 group cursor-pointer h-full justify-end relative flex-1 max-w-[64px] mx-0.5"
                       >
                         <div className="w-full h-full flex items-end justify-center gap-[3px] sm:gap-1">
-                          {/* 2025 ElevenLabs Silver-Fade Bar */}
                           <div className="flex flex-col items-center justify-end h-full w-2.5 sm:w-3.5 md:w-4">
-                            {d.value2025 > 0 && (
+                            {d.valuePrev > 0 && (
                               <span className="text-[7px] sm:text-[9px] font-mono text-neutral-400 mb-1 leading-none hidden sm:block">
-                                {formatNumber(d.value2025)}
+                                {formatNumber(d.valuePrev)}
                               </span>
                             )}
                             <div
                               className="w-full rounded-t-[5px] transition-all duration-300 group-hover:brightness-95"
-                              style={{ ...ELEVEN_BAR_GRAY, height: `${h25}%` }}
+                              style={{ ...ELEVEN_BAR_GRAY, height: `${hPrev}%` }}
                             />
                           </div>
-                          {/* 2026 ElevenLabs Coral-Silk Fade Bar */}
                           <div className="flex flex-col items-center justify-end h-full w-2.5 sm:w-3.5 md:w-4">
-                            {d.value2026 > 0 && (
+                            {d.valueCurrent > 0 && (
                               <span className="text-[7px] sm:text-[9px] font-mono font-semibold text-[#D94E28] mb-1 leading-none">
-                                {formatNumber(d.value2026)}
+                                {formatNumber(d.valueCurrent)}
                               </span>
                             )}
                             <div
                               className="w-full rounded-t-[5px] transition-all duration-300 group-hover:brightness-95"
-                              style={{ ...ELEVEN_BAR_CORAL, height: `${h26}%` }}
+                              style={{ ...ELEVEN_BAR_CORAL, height: `${hCurr}%` }}
                             />
                           </div>
                         </div>
@@ -464,12 +462,12 @@ export function SalesTrendBarChart({
               <div className="pt-3 border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between text-[11px] font-mono text-neutral-500 mt-2 gap-1">
                 <span>
                   Corte equivalente:{" "}
-                  <strong className="text-neutral-900 font-semibold">{formatNumber(total2026)}</strong> en 2026 vs{" "}
-                  <strong className="text-neutral-900 font-semibold">{formatNumber(comparable2025)}</strong> en 2025{" "}
+                  <strong className="text-neutral-900 font-semibold">{formatNumber(totalCurrent)}</strong> en {yoyCurrentYear} vs{" "}
+                  <strong className="text-neutral-900 font-semibold">{formatNumber(comparablePrev)}</strong> en {yoyPrevYear}{" "}
                   ({yoyDiff >= 0 ? `+${formatNumber(yoyDiff)}` : formatNumber(yoyDiff)} inst.)
                 </span>
                 <span className="text-neutral-400">
-                  Cierre total 2025: {formatNumber(full2025)} inst.
+                  Cierre total {yoyPrevYear}: {formatNumber(fullPrev)} inst.
                 </span>
               </div>
             </div>

@@ -13,42 +13,67 @@ import {
 
 interface AdvisorsAnalyticsViewProps {
   rawData: Installation[];
+  availableYears?: string[];
+  activeYear?: string;
+  compareYear?: string;
 }
 
-export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
+export function AdvisorsAnalyticsView({
+  rawData,
+  availableYears = [],
+  activeYear: propActiveYear,
+  compareYear: propCompareYear,
+}: AdvisorsAnalyticsViewProps) {
   const currentMonthIdx = new Date().getMonth();
   const defaultMonth = MONTH_ORDER[currentMonthIdx] || "Diciembre";
+
+  const detectedYears = useMemo(() => {
+    if (availableYears.length > 0) return availableYears;
+    const set = new Set(
+      rawData.map((d) => d.anio || (d.fecha ? String(d.fecha).slice(0, 4) : "")).filter((y) => /^\d{4}$/.test(y))
+    );
+    return Array.from(set).sort((a, b) => Number(b) - Number(a));
+  }, [availableYears, rawData]);
+
+  const effectiveYear =
+    propActiveYear && propActiveYear !== "ALL"
+      ? propActiveYear
+      : detectedYears[0] || String(new Date().getFullYear());
+  const effectiveCompareYear =
+    propCompareYear ||
+    detectedYears.find((y) => Number(y) < Number(effectiveYear)) ||
+    String(Number(effectiveYear) - 1);
 
   const [selectedOficina, setSelectedOficina] = useState<string>("ALL");
   const [selectedMonth, setSelectedMonth] = useState<string>(defaultMonth);
   const [selectedAdvisor, setSelectedAdvisor] = useState<string>("");
-  const [activeSubTab, setActiveSubTab] = useState<"mom" | "annual" | "yoy2526">("mom");
+  const [activeSubTab, setActiveSubTab] = useState<"mom" | "annual" | "yoy">("mom");
   const [showAllAdvisors, setShowAllAdvisors] = useState(false);
   const [showAllZones, setShowAllZones] = useState(false);
 
-  const data2026 = useMemo(
-    () => rawData.filter((d) => (d.anio || d.fecha?.slice(0, 4)) === "2026"),
-    [rawData]
+  const dataActiveYear = useMemo(
+    () => rawData.filter((d) => (d.anio || d.fecha?.slice(0, 4)) === effectiveYear),
+    [rawData, effectiveYear]
   );
 
   const oficinas = useMemo(() => {
-    const set = new Set(data2026.map((d) => formatProperCase(d.oficina)).filter(Boolean));
+    const set = new Set(dataActiveYear.map((d) => formatProperCase(d.oficina)).filter(Boolean));
     return Array.from(set).sort();
-  }, [data2026]);
+  }, [dataActiveYear]);
 
   const availableMonths = useMemo(() => {
-    const set = new Set(data2026.map((d) => formatProperCase(d.mes)).filter(Boolean));
+    const set = new Set(dataActiveYear.map((d) => formatProperCase(d.mes)).filter(Boolean));
     return MONTH_ORDER.filter((m) => set.has(m));
-  }, [data2026]);
+  }, [dataActiveYear]);
 
-  const scoped2026 = useMemo(() => {
-    return data2026.filter((d) => {
+  const scopedActiveYear = useMemo(() => {
+    return dataActiveYear.filter((d) => {
       if (selectedOficina !== "ALL" && formatProperCase(d.oficina) !== selectedOficina) {
         return false;
       }
       return true;
     });
-  }, [data2026, selectedOficina]);
+  }, [dataActiveYear, selectedOficina]);
 
   const prevMonth = useMemo(() => {
     const idx = MONTH_ORDER.indexOf(selectedMonth);
@@ -61,7 +86,7 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
     const currUpper = selectedMonth.toUpperCase();
     const prevUpper = prevMonth ? prevMonth.toUpperCase() : "";
 
-    scoped2026.forEach((d) => {
+    scopedActiveYear.forEach((d) => {
       const adv = formatProperCase(d.asesor || "Sin Asesor");
       if (!adv || adv === "Sin Asesor" || adv === "Desconocido") return;
       if (!map[adv]) map[adv] = { curr: 0, prev: 0 };
@@ -78,12 +103,12 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
       })
       .filter((r) => r.curr > 0 || r.prev > 0)
       .sort((a, b) => b.curr - a.curr || b.prev - a.prev);
-  }, [scoped2026, selectedMonth, prevMonth]);
+  }, [scopedActiveYear, selectedMonth, prevMonth]);
 
-  // 2. Instalaciones Anual (Asesor x 12 Meses en 2026)
+  // 2. Instalaciones Anual (Asesor x 12 Meses en año activo)
   const annualMatrix = useMemo(() => {
     const map: Record<string, Record<string, number>> = {};
-    scoped2026.forEach((d) => {
+    scopedActiveYear.forEach((d) => {
       const adv = formatProperCase(d.asesor || "Sin Asesor");
       if (!adv || adv === "Sin Asesor" || adv === "Desconocido") return;
       const m = formatProperCase(d.mes || "");
@@ -98,36 +123,36 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
         return { name, monthsMap, total };
       })
       .sort((a, b) => b.total - a.total);
-  }, [scoped2026]);
+  }, [scopedActiveYear]);
 
-  // 3. Comparativo 25-26 por Asesor (Total 2025 vs Total 2026 + Mes seleccionado)
+  // 3. Comparativo Interanual por Asesor (Año Comparado vs Año Activo)
   const yoyAdvisorRows = useMemo(() => {
-    const map: Record<string, { y25: number; y26: number }> = {};
+    const map: Record<string, { prevY: number; currY: number }> = {};
     rawData.forEach((d) => {
       if (selectedOficina !== "ALL" && formatProperCase(d.oficina) !== selectedOficina) return;
       const adv = formatProperCase(d.asesor || "Sin Asesor");
       if (!adv || adv === "Sin Asesor" || adv === "Desconocido" || adv === "Otros") return;
-      if (!map[adv]) map[adv] = { y25: 0, y26: 0 };
+      if (!map[adv]) map[adv] = { prevY: 0, currY: 0 };
       const yr = d.anio || d.fecha?.slice(0, 4);
-      if (yr === "2025") map[adv].y25 += 1;
-      if (yr === "2026") map[adv].y26 += 1;
+      if (yr === effectiveCompareYear) map[adv].prevY += 1;
+      if (yr === effectiveYear) map[adv].currY += 1;
     });
 
     return Object.entries(map)
       .map(([name, c]) => {
-        const diff = c.y26 - c.y25;
-        const pct = c.y25 > 0 ? (diff / c.y25) * 100 : c.y26 > 0 ? 100 : 0;
-        return { name, y25: c.y25, y26: c.y26, diff, pct };
+        const diff = c.currY - c.prevY;
+        const pct = c.prevY > 0 ? (diff / c.prevY) * 100 : c.currY > 0 ? 100 : 0;
+        return { name, prevY: c.prevY, currY: c.currY, diff, pct };
       })
-      .filter((r) => r.y25 > 0 || r.y26 > 0)
-      .sort((a, b) => b.y26 - a.y26 || b.y25 - a.y25);
-  }, [rawData, selectedOficina]);
+      .filter((r) => r.prevY > 0 || r.currY > 0)
+      .sort((a, b) => b.currY - a.currY || b.prevY - a.prevY);
+  }, [rawData, selectedOficina, effectiveCompareYear, effectiveYear]);
 
   // 4. Zona - Sector breakdown (filtered by selectedAdvisor if clicked)
   const zoneSectorRows = useMemo(() => {
     const map: Record<string, { zona: string; sector: string; count: number }> = {};
     const currUpper = selectedMonth.toUpperCase();
-    scoped2026.forEach((d) => {
+    scopedActiveYear.forEach((d) => {
       if ((d.mes || "").toUpperCase() !== currUpper) return;
       if (selectedAdvisor && formatProperCase(d.asesor) !== selectedAdvisor) return;
       const z = formatProperCase(d.zona || "N/A");
@@ -137,7 +162,7 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
       map[key].count += 1;
     });
     return Object.values(map).sort((a, b) => b.count - a.count).slice(0, 25);
-  }, [scoped2026, selectedMonth, selectedAdvisor]);
+  }, [scopedActiveYear, selectedMonth, selectedAdvisor]);
 
   return (
     <div className="space-y-6 select-none">
@@ -217,8 +242,8 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
           {(
             [
               { id: "mom", label: "Comparativo por Mes" },
-              { id: "annual", label: "Instalaciones Anual" },
-              { id: "yoy2526", label: "Comparativo 25-26" },
+              { id: "annual", label: `Instalaciones Anual ${effectiveYear}` },
+              { id: "yoy", label: `Comparativo ${effectiveCompareYear.slice(-2)}–${effectiveYear.slice(-2)}` },
             ] as const
           ).map((tab) => (
             <button
@@ -299,7 +324,7 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
 
           {activeSubTab === "annual" && (
             <div>
-              <h3 className="text-sm font-semibold text-neutral-900 mb-1">Instalaciones Anual 2026</h3>
+              <h3 className="text-sm font-semibold text-neutral-900 mb-1">Instalaciones Anual {effectiveYear}</h3>
               <p className="text-[11px] font-mono text-neutral-500 mb-3">
                 Matriz mensual consolidada por asesor
               </p>
@@ -343,18 +368,20 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
             </div>
           )}
 
-          {activeSubTab === "yoy2526" && (
+          {activeSubTab === "yoy" && (
             <div>
-              <h3 className="text-sm font-semibold text-neutral-900 mb-1">Comparativo 25-26 por Asesor</h3>
+              <h3 className="text-sm font-semibold text-neutral-900 mb-1">
+                Comparativo {effectiveCompareYear}–{effectiveYear} por Asesor
+              </h3>
               <p className="text-[11px] font-mono text-neutral-500 mb-3">
-                Volumen acumulado 2025 vs 2026
+                Volumen acumulado {effectiveCompareYear} vs {effectiveYear}
               </p>
               <table className="w-full text-left border-collapse text-xs font-mono">
                 <thead>
                   <tr className="border-b border-neutral-200 text-[11px] text-neutral-500">
                     <th className="py-2 pr-3 font-medium">Asesor</th>
-                    <th className="py-2 px-3 text-right font-medium">2025</th>
-                    <th className="py-2 px-3 text-right font-medium text-neutral-900">2026</th>
+                    <th className="py-2 px-3 text-right font-medium">{effectiveCompareYear}</th>
+                    <th className="py-2 px-3 text-right font-medium text-neutral-900">{effectiveYear}</th>
                     <th className="py-2 px-3 text-right font-medium">Diferencia</th>
                     <th className="py-2 pl-3 text-right font-medium">% Crec.</th>
                   </tr>
@@ -367,12 +394,12 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
                       className="cursor-pointer hover:bg-neutral-50 transition-colors"
                     >
                       <td className="py-2 pr-3 text-neutral-900 font-sans font-medium">{r.name}</td>
-                      <td className="py-2 px-3 text-right text-neutral-500">{formatNumber(r.y25)}</td>
-                      <td className="py-2 px-3 text-right text-neutral-950 font-semibold">{formatNumber(r.y26)}</td>
-                      <td className={cn("py-2 px-3 text-right font-medium", r.diff >= 0 ? "text-emerald-700" : "text-neutral-500")}>
+                      <td className="py-2 px-3 text-right text-neutral-500">{formatNumber(r.prevY)}</td>
+                      <td className="py-2 px-3 text-right text-neutral-950 font-semibold">{formatNumber(r.currY)}</td>
+                      <td className={cn("py-2 px-3 text-right font-medium", r.diff >= 0 ? "text-emerald-700" : "text-[#D94E28]")}>
                         {r.diff > 0 ? `+${formatNumber(r.diff)}` : formatNumber(r.diff)}
                       </td>
-                      <td className={cn("py-2 pl-3 text-right", r.diff >= 0 ? "text-emerald-700" : "text-neutral-500")}>
+                      <td className={cn("py-2 pl-3 text-right", r.diff >= 0 ? "text-emerald-700" : "text-[#D94E28]")}>
                         {r.pct > 0 ? `+${r.pct.toFixed(1)}%` : `${r.pct.toFixed(1)}%`}
                       </td>
                     </tr>
@@ -398,7 +425,7 @@ export function AdvisorsAnalyticsView({ rawData }: AdvisorsAnalyticsViewProps) {
             Zona - Sector {selectedAdvisor ? `(${selectedAdvisor})` : ""}
           </h3>
           <p className="text-[11px] font-mono text-neutral-500 mb-3">
-            Top sectores en {selectedMonth} 2026
+            Top sectores en {selectedMonth} {effectiveYear}
           </p>
           <table className="w-full text-left border-collapse text-xs font-mono">
             <thead>
