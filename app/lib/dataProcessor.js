@@ -289,7 +289,10 @@ function parseCurrencyVal(val) {
   }
 
   // Custom parser for PLANIFICACION (Sheet "Data")
-  if (sheetName && (sheetName.toUpperCase() === "DATA" || sheetName.toUpperCase().includes("PLANIFICACION"))) {
+  // Note: 2025 installations sheet is also named "DATA" but has TECNICO 1 / NOMBRE / PW instead of ACTIVIDAD
+  const firstRowHeaders = values.length > 0 ? values[0].map(h => String(h || "").trim().toUpperCase()) : [];
+  const isPlanificacionData = firstRowHeaders.some(h => h.includes("ACTIVIDAD")) || (!firstRowHeaders.includes("TECNICO 1") && !firstRowHeaders.includes("NOMBRE"));
+  if (sheetName && ((sheetName.toUpperCase() === "DATA" && isPlanificacionData) || sheetName.toUpperCase().includes("PLANIFICACION"))) {
     if (values.length < 2) return [];
     const headers = values[0].map(h => String(h || "").trim().toUpperCase());
 
@@ -359,10 +362,10 @@ function parseCurrencyVal(val) {
       fecha: formatToIsoDate(rawFecha),
       mes: (obj["MES"] || obj["mes"] || "").toUpperCase(),
       tecnico_1: obj["TECNICO 1"] || obj["tecnico_1"] || "",
-      tecnico_2: obj["TECNICO 2"] || obj["tecnico_2"] || null,
+      tecnico_2: obj["TECNICO 2"] || obj["TECNICO 22"] || obj["tecnico_2"] || null,
       router: obj["RAUTER"] || obj["ROUTER"] || obj["router"] || null,
       nombre_cliente: obj["NOMBRE"] || obj["nombre"] || obj["nombre_cliente"] || "",
-      cedula: obj["CEDULA"] || obj["cedula"] || "",
+      cedula: obj["CEDULA"] || obj["cedula"] || obj["PW"] || "",
       zona: zona,
       sector: (obj["SECTOR"] || obj["sector"] || "").toUpperCase(),
       asesor: asesor,

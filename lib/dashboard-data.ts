@@ -250,8 +250,9 @@ export async function fetchRawOperationalData(
         }
     } else {
         const refreshParam = forceRefresh ? '&refresh=true' : '';
-        const [resInst, resSol, overridesResult] = await Promise.all([
+        const [resInst, resInst2025, resSol, overridesResult] = await Promise.all([
             fetch(`/api/sheets?spreadsheetId=1rAV3gl6BWKRnXuC8IO6e7r2yPaEnWmuAOW_gyic5RiQ&sheetName=CUADRO DIARIO${refreshParam}`),
+            fetch(`/api/sheets?spreadsheetId=1M8D5uHGQeC9NPnXJv87fzZ6Z70kBtwKxSvQ8a19Jock&sheetName=DATA${refreshParam}`),
             fetch(`/api/sheets?spreadsheetId=1UZvhPyYhw8NV-_wwPESWQiGfqnwkASABr4JSBPRJoUw&sheetName=SOLICITUDES${refreshParam}`),
             (!customOverrides || !customAliases || !customTechOverrides || !customTechAliases)
                 ? fetch(`/api/advisors/config?t=${Date.now()}`, {
@@ -264,11 +265,16 @@ export async function fetchRawOperationalData(
         const jsonInst = resInst && resInst.ok
             ? await resInst.json().catch(() => ({ success: false, data: [] }))
             : { success: false, data: [] };
+        const jsonInst2025 = resInst2025 && resInst2025.ok
+            ? await resInst2025.json().catch(() => ({ success: false, data: [] }))
+            : { success: false, data: [] };
         const jsonSol = resSol && resSol.ok
             ? await resSol.json().catch(() => ({ success: false, data: [] }))
             : { success: false, data: [] };
 
-        instRaw = jsonInst.success ? jsonInst.data || [] : [];
+        const inst2026 = jsonInst.success ? jsonInst.data || [] : [];
+        const inst2025 = jsonInst2025.success ? jsonInst2025.data || [] : [];
+        instRaw = [...inst2025, ...inst2026];
         solRaw = jsonSol.success ? jsonSol.data || [] : [];
         resOverrides = overridesResult;
 
