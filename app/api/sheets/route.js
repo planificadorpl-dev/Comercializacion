@@ -70,6 +70,62 @@ function toSpanishMonth(val, fechaFallback) {
   return "";
 }
 
+const SPREADSHEET_2025_ID = "1M8D5uHGQeC9NPnXJv87fzZ6Z70kBtwKxSvQ8a19Jock";
+
+async function fetch2025FromSupabaseRest() {
+  const supaUrl = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const anonKey =
+    getRuntimeEnv("SUPABASE_SERVICE_ROLE_KEY") ||
+    getRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  if (!supaUrl || !anonKey) return [];
+
+  // Fetch 11 pages of 1,000 rows in parallel via PostgREST Range headers (covers up to 11,000 rows in ~300ms)
+  const pagePromises = Array.from({ length: 11 }, (_, idx) => {
+    const from = idx * 1000;
+    const to = from + 999;
+    return fetch(
+      `${supaUrl}/rest/v1/instalaciones_2025?select=id,fecha,mes,tecnico_1,tecnico_2,pw,nombre_cliente,zona,sector,asesor,estatus,servicio,oficina,estado&order=id.asc`,
+      {
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${anonKey}`,
+          Range: `${from}-${to}`,
+        },
+        cache: "no-store",
+      }
+    ).then(async (res) => {
+      if (res.status === 416) return []; // Range past end
+      if (!res.ok) throw new Error(`Supabase REST HTTP ${res.status}`);
+      return res.json();
+    });
+  });
+
+  const pages = await Promise.all(pagePromises);
+  const rows = pages.flat();
+  if (!Array.isArray(rows) || rows.length === 0) return [];
+
+  return rows.map((r, i) => ({
+    id: r.id || i,
+    fecha: toIsoDate(r.fecha),
+    mes: (r.mes || "").toUpperCase(),
+    tecnico_1: r.tecnico_1 || "",
+    tecnico_2: r.tecnico_2 || null,
+    router: null,
+    nombre_cliente: r.nombre_cliente || "",
+    cedula: r.pw || "",
+    pw: r.pw || "",
+    zona: (r.zona || "").toUpperCase(),
+    sector: (r.sector || "").toUpperCase(),
+    asesor: (r.asesor || "").toUpperCase(),
+    estatus: (r.estatus || "INSTALACION").toUpperCase(),
+    plan: "",
+    power_go: "NO",
+    servicio: (r.servicio || "RESIDENCIAL").toUpperCase(),
+    oficina: (r.oficina || "OTROS").toUpperCase(),
+    estado: r.estado || null,
+  }));
+}
+
 /**
  * GET /api/sheets
  * 
@@ -121,8 +177,21 @@ export async function GET(request) {
     let records = [];
     let source = "google_sheets";
 
-    // ── 1. Fetch directly from Google Sheets if spreadsheetId is provided ──────
-    if (spreadsheetId) {
+    // ── 0. Historical 2025 Archive: Read directly from Supabase `public.instalaciones_2025` over HTTPS ──
+    if (spreadsheetId === SPREADSHEET_2025_ID && !fullMatrix) {
+      try {
+        const supa2025 = await fetch2025FromSupabaseRest();
+        if (supa2025.length > 0) {
+          records = supa2025;
+          source = "supabase_instalaciones_2025";
+        }
+      } catch (supaErr) {
+        console.warn("Supabase instalaciones_2025 read warning, falling back to Google Sheets:", supaErr.message);
+      }
+    }
+
+    // ── 1. Fetch directly from Google Sheets if spreadsheetId is provided and not already loaded ──────
+    if (spreadsheetId && records.length === 0) {
       try {
         const sheets = await getSheetsClient();
         const dataResponse = await sheets.spreadsheets.values.get({

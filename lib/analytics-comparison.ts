@@ -680,7 +680,12 @@ export function calculateDayByDayMTDComparison<T extends { fecha?: string; mes?:
 
   const numA = MONTH_NUMBER_MAP[normA] || 9;
   const numB = MONTH_NUMBER_MAP[normB] || 10;
-  const year = 2026;
+  const sampleFecha =
+    itemsB.find((i) => i.fecha)?.fecha ||
+    itemsA.find((i) => i.fecha)?.fecha ||
+    items.find((i) => i.fecha)?.fecha;
+  const parsedYear = sampleFecha ? parseInt(String(sampleFecha).slice(0, 4), 10) : NaN;
+  const year = !isNaN(parsedYear) && parsedYear > 2000 ? parsedYear : 2026;
 
   const daysInMonthA = new Date(year, numA, 0).getDate();
   const daysInMonthB = new Date(year, numB, 0).getDate();

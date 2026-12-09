@@ -254,7 +254,7 @@ export async function fetchRawOperationalData(
         const refreshParam = forceRefresh ? '&refresh=true' : '';
         const [resInst, resInst2025, resSol, overridesResult] = await Promise.all([
             fetch(`/api/sheets?spreadsheetId=1rAV3gl6BWKRnXuC8IO6e7r2yPaEnWmuAOW_gyic5RiQ&sheetName=CUADRO DIARIO&v=2${refreshParam}`).catch(() => null),
-            fetch(`/api/sheets?spreadsheetId=1M8D5uHGQeC9NPnXJv87fzZ6Z70kBtwKxSvQ8a19Jock&sheetName=DATA&v=2${refreshParam}`).catch(() => null),
+            fetch(`/api/sheets?spreadsheetId=1M8D5uHGQeC9NPnXJv87fzZ6Z70kBtwKxSvQ8a19Jock&sheetName=DATA&v=3${refreshParam}`).catch(() => null),
             fetch(`/api/sheets?spreadsheetId=1UZvhPyYhw8NV-_wwPESWQiGfqnwkASABr4JSBPRJoUw&sheetName=SOLICITUDES&v=2${refreshParam}`).catch(() => null),
             (!customOverrides || !customAliases || !customTechOverrides || !customTechAliases)
                 ? fetch(`/api/advisors/config?t=${Date.now()}`, {

@@ -1736,131 +1736,76 @@ export default function DashboardPage() {
           {/* HORIZONTAL REFERENCE LINE (Feathered at ends) */}
           <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-neutral-300 to-transparent my-1" />
 
-          {/* ROW 1: STANDARD (50% | 25% | 25%) OR MTD COMPARISON (ZONAS 50% + ASESORES 50% ARRIBA, COMPARATIVA 100% ABAJO) */}
-          {trendViewMode === "mtdComparison" ? (
-            <div className="space-y-4">
-              {/* FILA SUPERIOR: VENTAS POR ZONA (50%) Y TOP ASESORES (50%) */}
-              <section className="grid grid-cols-1 lg:grid-cols-12 relative gap-4">
-                <div className="lg:col-span-6 min-h-[380px] relative">
-                  <SalesByRegionCard
-                    title="Ventas por Zona"
-                    subtitle={
-                      filters.advisors.length > 0
-                        ? `Zonas atendidas por ${filters.advisors[0]} (${formatNumber(filteredData.length)} inst.)`
-                        : filters.technicians.length > 0
-                        ? `Zonas atendidas por ${filters.technicians[0]} (${formatNumber(filteredData.length)} inst.)`
-                        : momStats.isSingleMonth
-                        ? `Distribución en ${formatProperCase(momStats.selectedMonth)} (${formatNumber(filteredData.length)} inst.)`
-                        : "Distribución geográfica por zonas operativas"
-                    }
-                    data={zonesWithAnnualHistory}
-                    totalCount={filteredData.length}
-                    onSelectZone={(zone) => handleFilterChange("zones", zone)}
-                    selectedZone={filters.zones[0]}
-                  />
-                </div>
-
-                <div className="lg:col-span-6 min-h-[380px] relative">
-                  <div className="hidden lg:block absolute left-0 top-6 bottom-6 w-[1px] bg-gradient-to-b from-transparent via-neutral-300 to-transparent pointer-events-none" />
-                  <PersonalBreakdownCard
-                    installations={filteredDataWithoutAdvisor}
-                    solicitudes={filteredSolicitudesWithoutAdvisor}
-                    selectedAdvisor={filters.advisors[0]}
-                    onSelectAdvisor={handleSelectAdvisor}
-                    selectedMonth={filters.months[0]}
-                    activeYear={activeYear}
-                  />
-                </div>
-              </section>
-
-              {/* LÍNEA DIVISORIA SUTIL */}
-              <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-neutral-300 to-transparent my-1" />
-
-              {/* FILA INFERIOR: COMPARATIVA MTD OCUPANDO TODO HASTA LA DERECHA (ANCHO COMPLETO 100%) */}
-              <section className="w-full">
-                <SalesTrendBarChart
-                  title="Rendimiento Mensual"
-                  subtitle="Comparativa temporal y normalización día por día"
-                  data={monthlyTrendData}
-                  yoyData={yoyMonthlyData}
-                  installations={filteredDataWithoutMonthOrDate}
-                  solicitudes={filteredSolicitudesWithoutMonthOrDate}
-                  onSelectMonth={handleSelectMonth}
-                  selectedMonth={filters.months[0]}
-                  onSelectDate={handleSelectDate}
-                  selectedDate={filters.dateFrom && filters.dateFrom === filters.dateTo ? filters.dateFrom : ""}
-                  viewMode={trendViewMode}
-                  onViewModeChange={setTrendViewMode}
-                />
-              </section>
+          {/* ROW 1: UNIFIED STABLE GRID (ZERO CARD TELEPORTATION ON TAB SWITCH; OPTIONAL EXPAND IN PLACE) */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 relative gap-y-4">
+            {/* 1. RENDIMIENTO MENSUAL / DIARIO / COMPARATIVA MTD / 2026 VS 2025 */}
+            <div className={cn(isTrendExpanded ? "lg:col-span-12 border-b border-neutral-100 pb-2" : "lg:col-span-6", "min-h-[380px] relative")}>
+              <SalesTrendBarChart
+                title="Rendimiento Mensual"
+                subtitle={
+                  filters.advisors.length > 0
+                    ? `Evolución mensual de ${filters.advisors[0]} • Corte al día ${momStats.maxDay}`
+                    : filters.technicians.length > 0
+                    ? `Evolución mensual de ${filters.technicians[0]} • Corte al día ${momStats.maxDay}`
+                    : filters.dateFrom && filters.dateFrom === filters.dateTo
+                    ? `Día ${filters.dateFrom.split("-")[2]} filtrado • Comparativa vs promedio`
+                    : momStats.isPartialMonth && momStats.inst.prevMonth
+                    ? `Evolución mensual • Corte al día ${momStats.maxDay} en ${formatProperCase(momStats.selectedMonth)}`
+                    : momStats.isSingleMonth
+                    ? `Evolución mensual • ${formatProperCase(momStats.selectedMonth)} consolidado`
+                    : "Evolución histórica y comparativa mensual"
+                }
+                data={monthlyTrendData}
+                yoyData={yoyMonthlyData}
+                installations={filteredDataWithoutMonthOrDate}
+                solicitudes={filteredSolicitudesWithoutMonthOrDate}
+                onSelectMonth={handleSelectMonth}
+                selectedMonth={filters.months[0]}
+                onSelectDate={handleSelectDate}
+                selectedDate={filters.dateFrom && filters.dateFrom === filters.dateTo ? filters.dateFrom : ""}
+                viewMode={trendViewMode}
+                onViewModeChange={setTrendViewMode}
+                isExpanded={isTrendExpanded}
+                onToggleExpand={() => setIsTrendExpanded((prev) => !prev)}
+              />
             </div>
-          ) : (
-            <section className="grid grid-cols-1 lg:grid-cols-12 relative gap-y-4">
-              {/* 1. RENDIMIENTO MENSUAL */}
-              <div className="lg:col-span-6 min-h-[380px] relative">
-                <SalesTrendBarChart
-                  title="Rendimiento Mensual"
-                  subtitle={
-                    filters.advisors.length > 0
-                      ? `Evolución mensual de ${filters.advisors[0]} • Corte al día ${momStats.maxDay}`
-                      : filters.technicians.length > 0
-                      ? `Evolución mensual de ${filters.technicians[0]} • Corte al día ${momStats.maxDay}`
-                      : filters.dateFrom && filters.dateFrom === filters.dateTo
-                      ? `Día ${filters.dateFrom.split("-")[2]} filtrado • Comparativa vs promedio`
-                      : momStats.isPartialMonth && momStats.inst.prevMonth
-                      ? `Evolución mensual • Corte al día ${momStats.maxDay} en ${formatProperCase(momStats.selectedMonth)}`
-                      : momStats.isSingleMonth
-                      ? `Evolución mensual • ${formatProperCase(momStats.selectedMonth)} consolidado`
-                      : "Evolución histórica y comparativa mensual"
-                  }
-                  data={monthlyTrendData}
-                  yoyData={yoyMonthlyData}
-                  installations={filteredDataWithoutMonthOrDate}
-                  solicitudes={filteredSolicitudesWithoutMonthOrDate}
-                  onSelectMonth={handleSelectMonth}
-                  selectedMonth={filters.months[0]}
-                  onSelectDate={handleSelectDate}
-                  selectedDate={filters.dateFrom && filters.dateFrom === filters.dateTo ? filters.dateFrom : ""}
-                  viewMode={trendViewMode}
-                  onViewModeChange={setTrendViewMode}
-                />
-              </div>
 
-              {/* 2. VENTAS POR ZONA */}
-              <div className="lg:col-span-3 min-h-[380px] relative">
+            {/* 2. VENTAS POR ZONA */}
+            <div className={cn(isTrendExpanded ? "lg:col-span-6" : "lg:col-span-3", "min-h-[380px] relative")}>
+              {!isTrendExpanded && (
                 <div className="hidden lg:block absolute left-0 top-6 bottom-6 w-[1px] bg-gradient-to-b from-transparent via-neutral-300 to-transparent pointer-events-none" />
-                <SalesByRegionCard
-                  title="Ventas por Zona"
-                  subtitle={
-                    filters.advisors.length > 0
-                      ? `Zonas atendidas por ${filters.advisors[0]} (${formatNumber(filteredData.length)} inst.)`
-                      : filters.technicians.length > 0
-                      ? `Zonas atendidas por ${filters.technicians[0]} (${formatNumber(filteredData.length)} inst.)`
-                      : momStats.isSingleMonth
-                      ? `Distribución en ${formatProperCase(momStats.selectedMonth)} (${formatNumber(filteredData.length)} inst.)`
-                      : "Distribución geográfica por zonas operativas"
-                  }
-                  data={zonesWithAnnualHistory}
-                  totalCount={filteredData.length}
-                  onSelectZone={(zone) => handleFilterChange("zones", zone)}
-                  selectedZone={filters.zones[0]}
-                />
-              </div>
+              )}
+              <SalesByRegionCard
+                title="Ventas por Zona"
+                subtitle={
+                  filters.advisors.length > 0
+                    ? `Zonas atendidas por ${filters.advisors[0]} (${formatNumber(filteredData.length)} inst.)`
+                    : filters.technicians.length > 0
+                    ? `Zonas atendidas por ${filters.technicians[0]} (${formatNumber(filteredData.length)} inst.)`
+                    : momStats.isSingleMonth
+                    ? `Distribución en ${formatProperCase(momStats.selectedMonth)} (${formatNumber(filteredData.length)} inst.)`
+                    : "Distribución geográfica por zonas operativas"
+                }
+                data={zonesWithAnnualHistory}
+                totalCount={filteredData.length}
+                onSelectZone={(zone) => handleFilterChange("zones", zone)}
+                selectedZone={filters.zones[0]}
+              />
+            </div>
 
-              {/* 3. DESGLOSE DE PERSONAL */}
-              <div className="lg:col-span-3 min-h-[380px] relative">
-                <div className="hidden lg:block absolute left-0 top-6 bottom-6 w-[1px] bg-gradient-to-b from-transparent via-neutral-300 to-transparent pointer-events-none" />
-                <PersonalBreakdownCard
-                  installations={filteredDataWithoutAdvisor}
-                  solicitudes={filteredSolicitudesWithoutAdvisor}
-                  selectedAdvisor={filters.advisors[0]}
-                  onSelectAdvisor={handleSelectAdvisor}
-                  selectedMonth={filters.months[0]}
-                  activeYear={activeYear}
-                />
-              </div>
-            </section>
-          )}
+            {/* 3. DESGLOSE DE PERSONAL */}
+            <div className={cn(isTrendExpanded ? "lg:col-span-6" : "lg:col-span-3", "min-h-[380px] relative")}>
+              <div className="hidden lg:block absolute left-0 top-6 bottom-6 w-[1px] bg-gradient-to-b from-transparent via-neutral-300 to-transparent pointer-events-none" />
+              <PersonalBreakdownCard
+                installations={filteredDataWithoutAdvisor}
+                solicitudes={filteredSolicitudesWithoutAdvisor}
+                selectedAdvisor={filters.advisors[0]}
+                onSelectAdvisor={handleSelectAdvisor}
+                selectedMonth={filters.months[0]}
+                activeYear={activeYear}
+              />
+            </div>
+          </section>
 
           {/* HORIZONTAL REFERENCE LINE (Feathered at ends) */}
           <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-neutral-300 to-transparent my-1" />
