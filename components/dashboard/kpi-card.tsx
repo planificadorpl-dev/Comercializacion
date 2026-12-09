@@ -41,8 +41,9 @@ export function KPICard({
   const dotGlowId = `${safeId}-dot-glow`;
   const lineGlowId = `${safeId}-line-glow`;
 
-  // Colors: Green for increase / Orange for decrease
-  const color = isPositive ? "#10b981" : "#f97316";
+  // ElevenLabs Marbled Coral (positive/active) & Silver Fade (decrease)
+  const color = isPositive ? "#D94E28" : "#9CA3AF";
+  const midColor = isPositive ? "#F39776" : "#CFCFD4";
 
   // Data formatted for Recharts natural Area curve matching chart2
   const chartData = useMemo(() => {
@@ -121,11 +122,12 @@ export function KPICard({
             margin={{ top: 6, right: 6, bottom: 0, left: 6 }}
           >
             <defs>
-              {/* Deeper Difuminado abajo (Gradient Fill) */}
-              <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={color} stopOpacity={0.42} />
-                <stop offset="65%" stopColor={color} stopOpacity={0.16} />
-                <stop offset="100%" stopColor={color} stopOpacity={0.0} />
+              {/* ElevenLabs Marbled Silk Difuminado */}
+              <linearGradient id={fillId} x1="0" y1="0" x2="0.35" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity={0.48} />
+                <stop offset="42%" stopColor={midColor} stopOpacity={0.30} />
+                <stop offset="72%" stopColor={color} stopOpacity={0.14} />
+                <stop offset="100%" stopColor={midColor} stopOpacity={0.0} />
               </linearGradient>
 
               {/* Glowing Dot Filter (chart2.txt) */}
@@ -196,7 +198,7 @@ export function KPICard({
             <span
               className={cn(
                 "font-semibold text-[10px] sm:text-[11px] shrink-0",
-                isPositive ? "text-emerald-600" : "text-orange-600"
+                isPositive ? "text-[#D94E28]" : "text-neutral-500"
               )}
             >
               {trend.value}

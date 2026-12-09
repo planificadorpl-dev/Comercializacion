@@ -97,6 +97,8 @@ function ZoneSparklineChart({
     }
   }, [history, zoneValue, isPositive]);
 
+  const midColor = isPositive ? "#F39776" : "#CFCFD4";
+
   return (
     <div className="h-10 sm:h-11 w-full min-w-0 overflow-hidden relative z-0">
       <ResponsiveContainer width="100%" height="100%">
@@ -105,11 +107,12 @@ function ZoneSparklineChart({
           margin={{ top: 4, right: 3, bottom: 0, left: 3 }}
         >
           <defs>
-            {/* Difuminado hacia abajo idéntico a las tarjetas superiores de KPI */}
-            <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={strokeColor} stopOpacity={0.42} />
-              <stop offset="65%" stopColor={strokeColor} stopOpacity={0.16} />
-              <stop offset="100%" stopColor={strokeColor} stopOpacity={0.0} />
+            {/* ElevenLabs Marbled Silk Difuminado */}
+            <linearGradient id={fillId} x1="0" y1="0" x2="0.35" y2="1">
+              <stop offset="0%" stopColor={strokeColor} stopOpacity={0.48} />
+              <stop offset="42%" stopColor={midColor} stopOpacity={0.30} />
+              <stop offset="72%" stopColor={strokeColor} stopOpacity={0.14} />
+              <stop offset="100%" stopColor={midColor} stopOpacity={0.0} />
             </linearGradient>
 
             {/* Filtro de resplandor suave */}
@@ -194,8 +197,8 @@ export function SalesByRegionCard({
             : (d.history[d.history.length - 1] as any).value >= (d.history[d.history.length - 2] as any).value)
         : true;
 
-      const themeColor = isPositive ? "#10b981" : "#f97316";
-      const dotBg = isPositive ? "bg-emerald-500" : "bg-orange-500";
+      const themeColor = isPositive ? "#D94E28" : "#9CA3AF";
+      const dotBg = isPositive ? "bg-[#D94E28]" : "bg-[#B8B8C0]";
 
       return {
         name: d.name,

@@ -65,7 +65,7 @@ export function SectorsCard({
     return Math.round(topSectors.reduce((acc, s) => acc + s.value, 0) / topSectors.length);
   }, [topSectors]);
 
-  const dotColors = ["bg-neutral-900", "bg-neutral-600", "bg-neutral-500", "bg-neutral-400", "bg-neutral-300"];
+  const dotColors = ["bg-[#D94E28]", "bg-[#B8B8C0]", "bg-[#CFCFD4]", "bg-[#DCDCE1]", "bg-[#E4E4E7]"];
 
   return (
     <>
@@ -126,19 +126,17 @@ export function SectorsCard({
 
                   // Span first item across 2 cols if dominant
                   const colSpanClass = idx === 0 ? "col-span-2 row-span-1" : "col-span-1";
-                  const bgClass = isSelected
-                    ? "bg-neutral-900 text-white ring-1 ring-neutral-900"
-                    : isHovered
-                    ? "bg-neutral-800 text-white"
-                    : idx === 0
-                    ? "bg-neutral-900 text-white"
+                  const isCoral = isSelected || idx === 0;
+                  const blockStyle: React.CSSProperties = isCoral
+                    ? {
+                        background:
+                          "linear-gradient(128deg, #D94E28 0%, #E6653D 34%, #F39776 52%, #DC542E 74%, #EA7A57 100%)",
+                      }
                     : idx === 1
-                    ? "bg-neutral-700 text-white"
+                    ? { background: "linear-gradient(135deg, #CFCFD4 0%, #E4E4E7 100%)" }
                     : idx === 2
-                    ? "bg-neutral-200 text-neutral-900"
-                    : idx === 3
-                    ? "bg-neutral-150 text-neutral-800"
-                    : "bg-neutral-100 text-neutral-700";
+                    ? { background: "linear-gradient(135deg, #DCDCE1 0%, #ECECF0 100%)" }
+                    : { background: "linear-gradient(135deg, #E8E8EC 0%, #F4F4F6 100%)" };
 
                   return (
                     <div
@@ -146,10 +144,12 @@ export function SectorsCard({
                       onClick={() => onSelectSector && onSelectSector(sector.name)}
                       onMouseEnter={() => setHoveredIndex(idx)}
                       onMouseLeave={() => setHoveredIndex(null)}
+                      style={blockStyle}
                       className={cn(
-                        "p-2 rounded flex flex-col justify-between transition-all cursor-pointer relative overflow-hidden group select-none",
+                        "p-2 rounded-md flex flex-col justify-between transition-all cursor-pointer relative overflow-hidden group select-none hover:brightness-95",
                         colSpanClass,
-                        bgClass
+                        isCoral ? "text-white" : "text-neutral-800",
+                        isHovered && !isCoral && "brightness-95"
                       )}
                       title={`Sector: ${formatProperCase(sector.name)} • ${formatNumber(sector.value)} inst. (${pct}%)`}
                     >

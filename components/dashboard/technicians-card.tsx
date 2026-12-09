@@ -65,7 +65,8 @@ export function TechniciansCard({
         : true;
 
       const pctOfTotal = Math.round((tech.value / total) * 100);
-      const themeColor = isPositive ? "#10b981" : "#f97316";
+      const themeColor = isPositive ? "#D94E28" : "#9CA3AF";
+      const midColor = isPositive ? "#F39776" : "#CFCFD4";
 
       return {
         ...tech,
@@ -76,6 +77,7 @@ export function TechniciansCard({
         isPositive,
         pctOfTotal,
         themeColor,
+        midColor,
       };
     });
   }, [topTechs, total]);
@@ -178,10 +180,11 @@ export function TechniciansCard({
                           viewBox="0 0 80 24"
                         >
                           <defs>
-                            <linearGradient id={`techGrad-${idx}`} x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor={tech.themeColor} stopOpacity={0.42} />
-                              <stop offset="65%" stopColor={tech.themeColor} stopOpacity={0.15} />
-                              <stop offset="100%" stopColor={tech.themeColor} stopOpacity={0.0} />
+                            <linearGradient id={`techGrad-${idx}`} x1="0" y1="0" x2="0.35" y2="1">
+                              <stop offset="0%" stopColor={tech.themeColor} stopOpacity={0.48} />
+                              <stop offset="42%" stopColor={tech.midColor} stopOpacity={0.30} />
+                              <stop offset="72%" stopColor={tech.themeColor} stopOpacity={0.14} />
+                              <stop offset="100%" stopColor={tech.midColor} stopOpacity={0.0} />
                             </linearGradient>
 
                             <filter
@@ -227,7 +230,7 @@ export function TechniciansCard({
                       <span
                         className={cn(
                           "font-mono text-xs font-bold w-9 text-right shrink-0 ml-1.5",
-                          tech.isPositive ? "text-emerald-600" : "text-orange-600"
+                          tech.isPositive ? "text-[#D94E28]" : "text-neutral-500"
                         )}
                       >
                         {tech.pctOfTotal}%
