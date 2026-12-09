@@ -387,6 +387,17 @@ export const ADVISOR_CANONICAL: Record<string, string> = {
   "taquillero no identificado": "Sin Asesor",
   "miembro no identificado": "Sin Asesor",
   "asesor comercial": "Sin Asesor",
+  "no asignado": "Sin Asesor",
+  "otros": "Otros",
+  "otro": "Otros",
+  "fuera de planificacion": "Fuera de Planificación",
+  "fuera de planificación": "Fuera de Planificación",
+  "randy moreno": "Randy Moreno",
+  "luis medina": "Luis Medina",
+  "emili la rosa": "Emili La Rosa",
+  "junior orta": "Junior Orta",
+  "harry moreno": "Harry Moreno",
+  "gabriela termotto": "Gabriela Termotto",
   "turegalitoccsfiesta": "Sin Asesor",
   "administrador general": "Sin Asesor",
   "administrador": "Sin Asesor",
@@ -488,6 +499,8 @@ export const TECNICOS_CANONICAL: Record<string, { name: string; team?: string }>
   "douglas m": { name: "Douglas Mayobre", team: "Equipo A" },
   "douglas mayobre": { name: "Douglas Mayobre", team: "Equipo A" },
   "d mayobre": { name: "Douglas Mayobre", team: "Equipo A" },
+  "mayobre": { name: "Douglas Mayobre", team: "Equipo A" },
+  "mayoubre": { name: "Douglas Mayobre", team: "Equipo A" },
   "moises p.": { name: "Moisés Piñango", team: "Equipo A" },
   "moises p": { name: "Moisés Piñango", team: "Equipo A" },
   "moises piñango": { name: "Moisés Piñango", team: "Equipo A" },
@@ -500,39 +513,48 @@ export const TECNICOS_CANONICAL: Record<string, { name: string; team?: string }>
   "luis rodriguez": { name: "Luis Rodríguez", team: "Equipo B" },
   "luis rodríguez": { name: "Luis Rodríguez", team: "Equipo B" },
   "l rodriguez": { name: "Luis Rodríguez", team: "Equipo B" },
+  "luis": { name: "Luis Rodríguez", team: "Equipo B" },
   "gabriel e.": { name: "Gabriel Espinoza", team: "Equipo B" },
   "gabriel espinoza": { name: "Gabriel Espinoza", team: "Equipo B" },
+  "espinoza": { name: "Gabriel Espinoza", team: "Equipo B" },
   "cesar campos": { name: "César Campos", team: "Equipo B" },
   "césar campos": { name: "César Campos", team: "Equipo B" },
   "cesar c.": { name: "César Campos", team: "Equipo B" },
   "cesar c": { name: "César Campos", team: "Equipo B" },
   "c campos": { name: "César Campos", team: "Equipo B" },
+  "campos": { name: "César Campos", team: "Equipo B" },
 
   // Equipo C
   "ernesto d.": { name: "Ernesto Delgado", team: "Equipo C" },
   "ernesto d": { name: "Ernesto Delgado", team: "Equipo C" },
   "ernesto delgado": { name: "Ernesto Delgado", team: "Equipo C" },
   "e delgado": { name: "Ernesto Delgado", team: "Equipo C" },
+  "delgado": { name: "Ernesto Delgado", team: "Equipo C" },
   "luis a.": { name: "Luis Altuve", team: "Equipo C" },
   "luis altuve": { name: "Luis Altuve", team: "Equipo C" },
   "l altuve": { name: "Luis Altuve", team: "Equipo C" },
   "altuve": { name: "Luis Altuve", team: "Equipo C" },
   "zadkiel": { name: "Zadkiel", team: "Equipo C" },
+  "zadquiel": { name: "Zadkiel", team: "Equipo C" },
+  "zadkiel m.": { name: "Zadkiel", team: "Equipo C" },
 
   // Equipo D
   "randy m.": { name: "Randy Moreno", team: "Equipo D" },
   "randy m": { name: "Randy Moreno", team: "Equipo D" },
   "randy moreno": { name: "Randy Moreno", team: "Equipo D" },
   "r moreno": { name: "Randy Moreno", team: "Equipo D" },
+  "randy": { name: "Randy Moreno", team: "Equipo D" },
   "kevin c.": { name: "Kevin Cortez", team: "Equipo D" },
   "kevin cortez": { name: "Kevin Cortez", team: "Equipo D" },
   "k cortez": { name: "Kevin Cortez", team: "Equipo D" },
+  "kevin": { name: "Kevin Cortez", team: "Equipo D" },
 
   // Equipo E
   "henry c.": { name: "Henry Cartaya", team: "Equipo E" },
   "henry c": { name: "Henry Cartaya", team: "Equipo E" },
   "henry cartaya": { name: "Henry Cartaya", team: "Equipo E" },
   "h cartaya": { name: "Henry Cartaya", team: "Equipo E" },
+  "henry": { name: "Henry Cartaya", team: "Equipo E" },
   "moises m.": { name: "Moisés Mujica", team: "Equipo E" },
   "moises mujica": { name: "Moisés Mujica", team: "Equipo E" },
   "m mujica": { name: "Moisés Mujica", team: "Equipo E" },
@@ -543,6 +565,7 @@ export const TECNICOS_CANONICAL: Record<string, { name: string; team?: string }>
   "armando gonzalez": { name: "Armando González", team: "Equipo F" },
   "armando gonzález": { name: "Armando González", team: "Equipo F" },
   "a gonzalez": { name: "Armando González", team: "Equipo F" },
+  "armando": { name: "Armando González", team: "Equipo F" },
   "daniel c.": { name: "Daniel Colmenares", team: "Equipo F" },
   "daniel colmenares": { name: "Daniel Colmenares", team: "Equipo F" },
   "d colmenares": { name: "Daniel Colmenares", team: "Equipo F" },
@@ -553,33 +576,48 @@ export const TECNICOS_CANONICAL: Record<string, { name: string; team?: string }>
   "jonathan gutierrez": { name: "Jonathan Gutiérrez", team: "Equipo G" },
   "jonathan gutiérrez": { name: "Jonathan Gutiérrez", team: "Equipo G" },
   "j gutierrez": { name: "Jonathan Gutiérrez", team: "Equipo G" },
+  "gutierrez": { name: "Jonathan Gutiérrez", team: "Equipo G" },
+  "gutiérrez": { name: "Jonathan Gutiérrez", team: "Equipo G" },
+  "jonathan": { name: "Jonathan Gutiérrez", team: "Equipo G" },
   "cesar gomez": { name: "César Gómez", team: "Equipo G" },
   "cesar gómez": { name: "César Gómez", team: "Equipo G" },
+  "cesar g.": { name: "César Gómez", team: "Equipo G" },
   "c gomez": { name: "César Gómez", team: "Equipo G" },
+  "gomez": { name: "César Gómez", team: "Equipo G" },
+  "gómez": { name: "César Gómez", team: "Equipo G" },
   "cesar candia": { name: "César Candia", team: "Equipo G" },
   "deybic m.": { name: "Deybic Martínez", team: "Equipo G" },
   "deybic martinez": { name: "Deybic Martínez", team: "Equipo G" },
+  "deybi m.": { name: "Deybic Martínez", team: "Equipo G" },
+  "deybi": { name: "Deybic Martínez", team: "Equipo G" },
 
   // Equipo H
   "carlos a.": { name: "Carlos Araujo", team: "Equipo H" },
   "carlos araujo": { name: "Carlos Araujo", team: "Equipo H" },
   "c araujo": { name: "Carlos Araujo", team: "Equipo H" },
+  "araujo": { name: "Carlos Araujo", team: "Equipo H" },
   "david p.": { name: "David Pereira", team: "Equipo H" },
   "david p": { name: "David Pereira", team: "Equipo H" },
   "david pereira": { name: "David Pereira", team: "Equipo H" },
   "d pereira": { name: "David Pereira", team: "Equipo H" },
+  "pereira": { name: "David Pereira", team: "Equipo H" },
 
   // Equipo I
   "roosvelt lara": { name: "Roosvelt Lara", team: "Equipo I" },
   "roosevelt lara": { name: "Roosvelt Lara", team: "Equipo I" },
   "roosvelt l.": { name: "Roosvelt Lara", team: "Equipo I" },
   "roosevelt l.": { name: "Roosvelt Lara", team: "Equipo I" },
+  "roosevelt": { name: "Roosvelt Lara", team: "Equipo I" },
+  "roosvelt": { name: "Roosvelt Lara", team: "Equipo I" },
   "johan rodriguez": { name: "Johan Rodríguez", team: "Equipo I" },
   "johan rodríguez": { name: "Johan Rodríguez", team: "Equipo I" },
   "juan mijares": { name: "Juan Mijares", team: "Equipo I" },
+  "mijares": { name: "Juan Mijares", team: "Equipo I" },
   "jober d.": { name: "Jober Delgado", team: "Equipo I" },
   "jober delgado": { name: "Jober Delgado", team: "Equipo I" },
+  "jober": { name: "Jober Delgado", team: "Equipo I" },
   "steven mardach": { name: "Steven Mardach", team: "Equipo I" },
+  "steven m.": { name: "Steven Mardach", team: "Equipo I" },
   "s mardach": { name: "Steven Mardach", team: "Equipo I" },
   "isaac salgado": { name: "Isaac Salgado", team: "Equipo I" },
   "i salgado": { name: "Isaac Salgado", team: "Equipo I" },
@@ -589,12 +627,18 @@ export const TECNICOS_CANONICAL: Record<string, { name: string; team?: string }>
   "alfredo e": { name: "Alfredo Escobar", team: "Equipo J" },
   "alfredo escobar": { name: "Alfredo Escobar", team: "Equipo J" },
   "a escobar": { name: "Alfredo Escobar", team: "Equipo J" },
+  "alfredo": { name: "Alfredo Escobar", team: "Equipo J" },
+  "escobar": { name: "Alfredo Escobar", team: "Equipo J" },
   "simon t.": { name: "Simón Torres", team: "Equipo J" },
   "simon t": { name: "Simón Torres", team: "Equipo J" },
   "simon torres": { name: "Simón Torres", team: "Equipo J" },
   "simón torres": { name: "Simón Torres", team: "Equipo J" },
+  "torres": { name: "Simón Torres", team: "Equipo J" },
+  "simon": { name: "Simón Torres", team: "Equipo J" },
   "alexis garcia": { name: "Alexis García", team: "Equipo J" },
   "alexis garcía": { name: "Alexis García", team: "Equipo J" },
+  "garcia": { name: "Alexis García", team: "Equipo J" },
+  "garcía": { name: "Alexis García", team: "Equipo J" },
   "hernan leal": { name: "Hernán Leal", team: "Equipo J" },
   "hernán leal": { name: "Hernán Leal", team: "Equipo J" },
   "h leal": { name: "Hernán Leal", team: "Equipo J" },
@@ -602,7 +646,9 @@ export const TECNICOS_CANONICAL: Record<string, { name: string; team?: string }>
   // Equipo K
   "jose leal": { name: "José Leal", team: "Equipo K" },
   "josé leal": { name: "José Leal", team: "Equipo K" },
+  "jose l.": { name: "José Leal", team: "Equipo K" },
   "j leal": { name: "José Leal", team: "Equipo K" },
+  "leal": { name: "José Leal", team: "Equipo K" },
   "jefferson castellanos": { name: "Jefferson Castellanos", team: "Equipo K" },
   "j castellanos": { name: "Jefferson Castellanos", team: "Equipo K" },
 
@@ -610,6 +656,7 @@ export const TECNICOS_CANONICAL: Record<string, { name: string; team?: string }>
   "alexis gil": { name: "Alexis Gil", team: "Equipo L" },
   "alexis g.": { name: "Alexis Gil", team: "Equipo L" },
   "a gil": { name: "Alexis Gil", team: "Equipo L" },
+  "gil": { name: "Alexis Gil", team: "Equipo L" },
   "carlos gil": { name: "Carlos Gil", team: "Equipo L" },
   "kehisber caraballo": { name: "Kehisber Caraballo", team: "Equipo L" },
   "kehisber c.": { name: "Kehisber Caraballo", team: "Equipo L" },
@@ -620,9 +667,18 @@ export const TECNICOS_CANONICAL: Record<string, { name: string; team?: string }>
   "keithmel m.": { name: "Keithmel Marcano", team: "Equipo M" },
   "keithmel m": { name: "Keithmel Marcano", team: "Equipo M" },
   "k marcano": { name: "Keithmel Marcano", team: "Equipo M" },
+  "marcano": { name: "Keithmel Marcano", team: "Equipo M" },
   "jefferson marrero": { name: "Jefferson Marrero", team: "Equipo M" },
   "jefferson m.": { name: "Jefferson Marrero", team: "Equipo M" },
   "j marrero": { name: "Jefferson Marrero", team: "Equipo M" },
+
+  // Variantes históricas 2025 adicionales
+  "yoswell": { name: "Yoswell" },
+  "yoswel": { name: "Yoswell" },
+  "carlos frias": { name: "Carlos Frías" },
+  "frias": { name: "Carlos Frías" },
+  "kevin osio": { name: "Kevin Osio" },
+  "osio": { name: "Kevin Osio" },
 };
 
 const UNACCENTED_CANONICAL: Record<string, string> = {};
@@ -785,7 +841,7 @@ export function classifyAdvisor(
     if (match?.config?.type) return match.config.type;
   }
 
-  if (lower === "desconocido" || lower === "sin asesor") return "otro";
+  if (lower === "desconocido" || lower === "sin asesor" || lower === "otros" || lower === "otro" || lower === "no asignado") return "otro";
 
   if (
     lower.includes("externo") ||
@@ -938,7 +994,7 @@ export function normalizeTechnician(
     baseTeam = TECNICOS_CANONICAL[lower].team;
   } else {
     for (const [k, v] of Object.entries(TECNICOS_CANONICAL)) {
-      if (lower.length >= 4 && (lower === k || lower.startsWith(k) || lower.includes(k))) {
+      if (lower.length >= 4 && k.length >= 6 && (lower === k || lower.startsWith(k) || lower.includes(k))) {
         baseName = v.name;
         baseTeam = v.team;
         break;

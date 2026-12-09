@@ -36,7 +36,7 @@ function sendOptimizedResponse(request, payload, fromCache = false, preGzipped =
     status: 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "public, max-age=180, stale-while-revalidate=600",
+      "Cache-Control": "public, max-age=180, s-maxage=300, stale-while-revalidate=600",
     },
   });
 }
@@ -85,11 +85,33 @@ export async function GET(request) {
     const fullMatrix = searchParams.get("fullMatrix") === "true";
     const apiKey = searchParams.get("apiKey") || getRuntimeEnv("GOOGLE_API_KEY");
     const forceRefresh = searchParams.get("refresh") === "true";
+    const schemaVer = searchParams.get("v") || "1";
 
     const now = Date.now();
-    const cacheKey = `${spreadsheetId}_${sheetName}_${confSheet}_${fullMatrix}`;
+    const cacheKey = `${spreadsheetId}_${sheetName}_${confSheet}_${fullMatrix}_${schemaVer}`;
+    const inWorkers = isCloudflareWorkers();
+    const edgeCache = inWorkers && typeof globalThis !== "undefined" && globalThis.caches ? globalThis.caches.default : null;
+    const edgeCacheKeyReq = edgeCache
+      ? new Request(`https://edge-cache.internal/api/sheets/${encodeURIComponent(cacheKey)}`, { method: "GET" })
+      : null;
 
-    if (!forceRefresh && sheetsMemoryCache.has(cacheKey)) {
+    if (!forceRefresh && edgeCache && edgeCacheKeyReq) {
+      try {
+        const edgeHit = await edgeCache.match(edgeCacheKeyReq);
+        if (edgeHit) {
+          return new NextResponse(edgeHit.body, {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "public, max-age=180, s-maxage=300, stale-while-revalidate=600",
+              "X-Edge-Cache": "HIT",
+            },
+          });
+        }
+      } catch {}
+    }
+
+    if (!forceRefresh && !inWorkers && sheetsMemoryCache.has(cacheKey)) {
       const cached = sheetsMemoryCache.get(cacheKey);
       if (now - cached.timestamp < CACHE_TTL_MS) {
         return sendOptimizedResponse(request, cached.payload, true, cached.gzippedBuf);
@@ -128,8 +150,8 @@ export async function GET(request) {
       }
     }
 
-    // ── 2. Fallback: Query Native PostgreSQL if Google Sheets returned no records ─
-    if (records.length === 0) {
+    // ── 2. Fallback: Query Native PostgreSQL if Google Sheets returned no records (Node/local only) ─
+    if (records.length === 0 && !inWorkers) {
       try {
         const upperSheet = sheetName.toUpperCase();
         if (upperSheet.includes("DATA LIMPIA") || upperSheet.includes("CUADRO DIARIO")) {
@@ -198,15 +220,39 @@ export async function GET(request) {
       fetchedAt: new Date().toISOString(),
     };
 
-    const gzippedBuf = isCloudflareWorkers()
+    const gzippedBuf = inWorkers
       ? null
       : zlib.gzipSync(Buffer.from(JSON.stringify(responsePayload)));
 
-    sheetsMemoryCache.set(cacheKey, {
-      timestamp: now,
-      payload: responsePayload,
-      gzippedBuf,
-    });
+    if (!inWorkers) {
+      sheetsMemoryCache.set(cacheKey, {
+        timestamp: now,
+        payload: responsePayload,
+        gzippedBuf,
+      });
+    } else if (edgeCache && edgeCacheKeyReq && records.length > 0) {
+      try {
+        const jsonBody = JSON.stringify(responsePayload);
+        await edgeCache.put(
+          edgeCacheKeyReq,
+          new Response(jsonBody, {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "public, max-age=300, s-maxage=300",
+            },
+          })
+        );
+        return new NextResponse(jsonBody, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=180, s-maxage=300, stale-while-revalidate=600",
+            "X-Edge-Cache": "MISS",
+          },
+        });
+      } catch {}
+    }
 
     return sendOptimizedResponse(request, responsePayload, false, gzippedBuf);
   } catch (error) {

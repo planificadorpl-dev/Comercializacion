@@ -9,6 +9,7 @@ import { DimensionExplorerModal } from "./dimension-explorer-modal";
 interface TechnicianItem {
   name: string;
   value: number;
+  yoyValue?: number;
   equipo?: string;
   history?: number[];
   isPositive?: boolean;
@@ -163,8 +164,8 @@ export function TechniciansCard({
                           <span className="text-neutral-900 font-medium text-xs truncate max-w-[130px]" title={tech.name}>
                             {formatProperCase(tech.name)}
                           </span>
-                          <span className="text-[10px] font-mono text-neutral-400">
-                            {formatNumber(tech.value)} inst.
+                          <span className="text-[10px] font-mono text-neutral-400 truncate">
+                            {formatNumber(tech.value)} inst.{typeof tech.yoyValue === "number" ? ` · ’25: ${formatNumber(tech.yoyValue)}` : ""}
                           </span>
                         </div>
                       </div>

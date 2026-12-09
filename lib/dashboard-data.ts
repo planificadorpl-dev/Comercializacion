@@ -38,12 +38,14 @@ export interface Installation {
     id: number;
     created_at?: string;
     fecha: string; // YYYY-MM-DD
+    anio?: string; // "2025" | "2026"
     mes: string;
     tecnico_1: string;
     tecnico_2: string | null;
     router: string | null;
     nombre_cliente: string;
     cedula: string;
+    pw?: string;
     zona: string;
     sector: string;
     asesor: string;
@@ -251,9 +253,9 @@ export async function fetchRawOperationalData(
     } else {
         const refreshParam = forceRefresh ? '&refresh=true' : '';
         const [resInst, resInst2025, resSol, overridesResult] = await Promise.all([
-            fetch(`/api/sheets?spreadsheetId=1rAV3gl6BWKRnXuC8IO6e7r2yPaEnWmuAOW_gyic5RiQ&sheetName=CUADRO DIARIO${refreshParam}`),
-            fetch(`/api/sheets?spreadsheetId=1M8D5uHGQeC9NPnXJv87fzZ6Z70kBtwKxSvQ8a19Jock&sheetName=DATA${refreshParam}`),
-            fetch(`/api/sheets?spreadsheetId=1UZvhPyYhw8NV-_wwPESWQiGfqnwkASABr4JSBPRJoUw&sheetName=SOLICITUDES${refreshParam}`),
+            fetch(`/api/sheets?spreadsheetId=1rAV3gl6BWKRnXuC8IO6e7r2yPaEnWmuAOW_gyic5RiQ&sheetName=CUADRO DIARIO&v=2${refreshParam}`).catch(() => null),
+            fetch(`/api/sheets?spreadsheetId=1M8D5uHGQeC9NPnXJv87fzZ6Z70kBtwKxSvQ8a19Jock&sheetName=DATA&v=2${refreshParam}`).catch(() => null),
+            fetch(`/api/sheets?spreadsheetId=1UZvhPyYhw8NV-_wwPESWQiGfqnwkASABr4JSBPRJoUw&sheetName=SOLICITUDES&v=2${refreshParam}`).catch(() => null),
             (!customOverrides || !customAliases || !customTechOverrides || !customTechAliases)
                 ? fetch(`/api/advisors/config?t=${Date.now()}`, {
                     cache: 'no-store',
@@ -272,8 +274,16 @@ export async function fetchRawOperationalData(
             ? await resSol.json().catch(() => ({ success: false, data: [] }))
             : { success: false, data: [] };
 
-        const inst2026 = jsonInst.success ? jsonInst.data || [] : [];
-        const inst2025 = jsonInst2025.success ? jsonInst2025.data || [] : [];
+        const inst2026 = (jsonInst.success ? jsonInst.data || [] : []).map((r: any, idx: number) => ({
+            ...r,
+            id: idx,
+            _sourceYear: "2026",
+        }));
+        const inst2025 = (jsonInst2025.success ? jsonInst2025.data || [] : []).map((r: any, idx: number) => ({
+            ...r,
+            id: 100000 + idx,
+            _sourceYear: "2025",
+        }));
         instRaw = [...inst2025, ...inst2026];
         solRaw = jsonSol.success ? jsonSol.data || [] : [];
         resOverrides = overridesResult;
@@ -316,16 +326,18 @@ export async function fetchRawOperationalData(
                 estado: item.estado,
             });
 
-            // Registrar en el puente determinístico por cédula limpia (solo dígitos)
-            if (item.cedula) {
+            // Registrar en el puente determinístico por cédula limpia (solo cédulas reales de 2026, no códigos PW de 2025)
+            const anio = String(item.fecha || "").slice(0, 4) || item._sourceYear || "2026";
+            if (anio !== "2025" && item.cedula) {
                 const cleanCed = String(item.cedula).replace(/[^0-9]/g, "");
-                if (cleanCed) {
+                if (cleanCed.length >= 6) {
                     clientToCanonicalLocationMap.set(cleanCed, loc);
                 }
             }
 
             return {
                 ...item,
+                anio,
                 mes: formatProperCase(item.mes),
                 zona: formatProperCase(loc.zona),
                 sector: loc.sector,
@@ -350,10 +362,10 @@ export async function fetchRawOperationalData(
     // Mapa de cédula -> asesor desde CUADRO DIARIO para recuperar ventas sin asesor identificado
     const clientToAdvisorMap = new Map<string, string>();
     formattedInstallations.forEach((inst) => {
-        if (inst.cedula && inst.asesor) {
+        if (inst.anio !== "2025" && inst.cedula && inst.asesor) {
             const cleanCed = String(inst.cedula).replace(/[^0-9]/g, "");
             const cleanAdv = inst.asesor.trim();
-            if (cleanCed && cleanAdv !== "" && cleanAdv !== "Sin Asesor" && cleanAdv !== "Desconocido" && cleanAdv !== "Planificacion") {
+            if (cleanCed.length >= 6 && cleanAdv !== "" && cleanAdv !== "Sin Asesor" && cleanAdv !== "Desconocido" && cleanAdv !== "Planificacion" && cleanAdv !== "Planificación") {
                 clientToAdvisorMap.set(cleanCed, cleanAdv);
             }
         }

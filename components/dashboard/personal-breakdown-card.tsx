@@ -41,6 +41,7 @@ interface PersonalBreakdownCardProps {
   selectedAdvisor?: string;
   onSelectAdvisor?: (advisor: string) => void;
   selectedMonth?: string;
+  activeYear?: string;
   className?: string;
 }
 
@@ -50,6 +51,7 @@ export function PersonalBreakdownCard({
   selectedAdvisor,
   onSelectAdvisor,
   selectedMonth,
+  activeYear = "2026",
   className,
 }: PersonalBreakdownCardProps) {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("comercial");
@@ -84,8 +86,49 @@ export function PersonalBreakdownCard({
     const isAll = !selectedMonth || selectedMonth === "all";
     const currentSpanishMonth = MONTH_ORDER[new Date().getMonth()] || "Noviembre";
     const isCurrentMonth = selectedMonth && (normKey(selectedMonth) === normKey(currentSpanishMonth) || normKey(selectedMonth) === "OCTUBRE");
+    const isHistoricalYear = activeYear !== "2026";
 
-    if (isAll || isCurrentMonth) {
+    if (isHistoricalYear) {
+      // En años históricos (ej. 2025) o vista consolidada multianual, identificar comerciales directamente de las instalaciones/solicitudes del período
+      const scopedInst = isAll
+        ? installations
+        : installations.filter((d) => normKey(d.mes) === normKey(selectedMonth));
+      const scopedSol = isAll
+        ? solicitudes
+        : solicitudes.filter((d) => normKey(d.mes) === normKey(selectedMonth));
+
+      [...scopedInst, ...scopedSol].forEach((item) => {
+        if (!item.asesor) return;
+        const nk = normKey(item.asesor);
+        const normCanal = normKey((item as any).canal);
+        if (
+          !nk ||
+          nk === "SIN ASESOR" ||
+          nk === "N/A" ||
+          nk === "OTROS" ||
+          nk === "OTRO" ||
+          nk === "NO ASIGNADO" ||
+          nk === "DESCONOCIDO" ||
+          normCanal.includes("TAQUILL") ||
+          nk.includes("TAQUILL") ||
+          item.tipo_asesor === "taquilla" ||
+          normCanal.includes("EXTERNO") ||
+          nk.includes("EXTERNO") ||
+          item.tipo_asesor === "externo" ||
+          normCanal.includes("PLANIFICAC") ||
+          nk.includes("PLANIFICAC") ||
+          item.tipo_asesor === "planificacion" ||
+          item.tipo_asesor === "otro"
+        ) {
+          return;
+        }
+        set.add(item.asesor.trim().toUpperCase());
+        set.add(nk);
+        if (!uniqueMap.has(nk)) {
+          uniqueMap.set(nk, formatProperCase(item.asesor.trim()));
+        }
+      });
+    } else if (isAll || isCurrentMonth) {
       planRecords.forEach((d) => {
         if (d.fecha === globalMaxDate) {
           const candidates = [d.asesor, d.raw_asesor].filter(Boolean) as string[];
@@ -175,7 +218,7 @@ export function PersonalBreakdownCard({
       activeCommercialCount: uniqueMap.size,
       activeCommercialList: Array.from(uniqueMap.values()),
     };
-  }, [planRecords, installations, solicitudes, selectedMonth]);
+  }, [planRecords, installations, solicitudes, selectedMonth, activeYear]);
 
   // Regla para clasificar excolaboradores
   const isAdvisorExColaborador = useCallback(

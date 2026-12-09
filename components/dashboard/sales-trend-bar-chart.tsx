@@ -25,10 +25,22 @@ interface DataPoint {
   fullDate?: string;
 }
 
+export interface YoYMonthPoint {
+  name: string;
+  value2026: number;
+  value2025: number;
+  value2025Mtd?: number;
+  isPartial2026?: boolean;
+  maxDay2026?: number;
+}
+
+type TrendViewMode = "monthly" | "daily" | "mtdComparison" | "yoyComparison";
+
 interface SalesTrendBarChartProps {
   title?: string;
   subtitle?: string;
   data: DataPoint[];
+  yoyData?: YoYMonthPoint[];
   installations?: Installation[];
   solicitudes?: Solicitud[];
   onSelectMonth?: (month: string) => void;
@@ -38,8 +50,8 @@ interface SalesTrendBarChartProps {
   className?: string;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
-  viewMode?: "monthly" | "daily" | "mtdComparison";
-  onViewModeChange?: (mode: "monthly" | "daily" | "mtdComparison") => void;
+  viewMode?: TrendViewMode;
+  onViewModeChange?: (mode: TrendViewMode) => void;
 }
 
 const MONTH_ORDER_LIST = [
@@ -51,6 +63,7 @@ export function SalesTrendBarChart({
   title = "Rendimiento Mensual",
   subtitle = "Instalaciones registradas • Mensual",
   data,
+  yoyData = [],
   installations = [],
   solicitudes = [],
   onSelectMonth,
@@ -63,10 +76,10 @@ export function SalesTrendBarChart({
   viewMode: controlledViewMode,
   onViewModeChange,
 }: SalesTrendBarChartProps) {
-  const [internalViewMode, setInternalViewMode] = useState<"monthly" | "daily" | "mtdComparison">("monthly");
+  const [internalViewMode, setInternalViewMode] = useState<TrendViewMode>("monthly");
   const viewMode = controlledViewMode !== undefined ? controlledViewMode : internalViewMode;
 
-  const handleSetViewMode = (mode: "monthly" | "daily" | "mtdComparison") => {
+  const handleSetViewMode = (mode: TrendViewMode) => {
     setInternalViewMode(mode);
     if (onViewModeChange) {
       onViewModeChange(mode);
@@ -92,21 +105,13 @@ export function SalesTrendBarChart({
     return MONTH_ORDER_LIST;
   }, [data]);
 
-  // Monthly View Data
-  const displayData = data.length > 0 ? data : [
-    { name: "Ene", value: 128 },
-    { name: "Feb", value: 145 },
-    { name: "Mar", value: 162 },
-    { name: "Abr", value: 184 },
-    { name: "May", value: 198 },
-    { name: "Jun", value: 224 },
-  ];
+  // Monthly View Data (no fake mock bars when loading/empty)
+  const displayData = data;
 
-  const maxValue = Math.max(...displayData.map((d) => d.value), 1);
-  const peakItem = displayData.reduce(
-    (prev, curr) => (curr.value > prev.value ? curr : prev),
-    displayData[0]
-  );
+  const maxValue = displayData.length > 0 ? Math.max(...displayData.map((d) => d.value), 1) : 1;
+  const peakItem = displayData.length > 0
+    ? displayData.reduce((prev, curr) => (curr.value > prev.value ? curr : prev), displayData[0])
+    : null;
 
   // Normalized MTD calculation between last two months (prevents distorted -61% drops)
   const deltaInfo = useMemo(() => {
@@ -264,6 +269,19 @@ export function SalesTrendBarChart({
           >
             Comparativa MTD
           </button>
+          {yoyData.length > 0 && (
+            <button
+              onClick={() => handleSetViewMode("yoyComparison")}
+              className={cn(
+                "text-xs min-h-[40px] py-2 px-1 flex items-center transition-colors cursor-pointer",
+                viewMode === "yoyComparison"
+                  ? "text-neutral-950 font-bold border-b-2 border-neutral-900 -mb-[1px]"
+                  : "text-neutral-400 hover:text-neutral-800 font-medium"
+              )}
+            >
+              2026 vs 2025
+            </button>
+          )}
         </div>
 
         {onToggleExpand && (
@@ -282,7 +300,157 @@ export function SalesTrendBarChart({
         )}
       </div>
 
-      {viewMode === "mtdComparison" ? (
+      {viewMode === "yoyComparison" ? (
+        (() => {
+          const maxYoY = Math.max(
+            ...yoyData.map((d) => Math.max(d.value2026, d.value2025)),
+            1
+          );
+          const yoyTicks = [
+            Math.round(maxYoY),
+            Math.round(maxYoY * 0.75),
+            Math.round(maxYoY * 0.5),
+            Math.round(maxYoY * 0.25),
+            0,
+          ];
+          const total2026 = yoyData.reduce((acc, d) => acc + d.value2026, 0);
+          // Comparable 2025 sum (uses MTD cutoff on partial 2026 months, full month on closed months with 2026 data)
+          const comparable2025 = yoyData.reduce((acc, d) => {
+            if (d.value2026 === 0 && !d.isPartial2026) return acc;
+            return acc + (d.isPartial2026 && typeof d.value2025Mtd === "number" ? d.value2025Mtd : d.value2025);
+          }, 0);
+          const full2025 = yoyData.reduce((acc, d) => acc + d.value2025, 0);
+          const yoyDiff = total2026 - comparable2025;
+          const yoyPct = comparable2025 > 0 ? (yoyDiff / comparable2025) * 100 : 0;
+
+          return (
+            <div>
+              {/* Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-neutral-900 tracking-tight">
+                    Comparativa Interanual 2026 vs 2025
+                  </h3>
+                  <p className="text-[11px] font-mono text-neutral-500 mt-0.5">
+                    Instalaciones homologadas mes a mes • Haz clic en un mes para filtrar el panel
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-4 text-[11px] font-mono">
+                  <div className="flex items-center gap-1.5 text-neutral-500">
+                    <span className="w-2 h-2 rounded-full bg-neutral-300" />
+                    <span>2025 ({formatNumber(full2025)})</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-neutral-900 font-medium">
+                    <span className="w-2 h-2 rounded-full bg-neutral-900" />
+                    <span>2026 ({formatNumber(total2026)})</span>
+                  </div>
+                  {comparable2025 > 0 && (
+                    <span className={cn("font-medium", yoyDiff >= 0 ? "text-emerald-700" : "text-neutral-600")}>
+                      {yoyDiff >= 0 ? "↑ +" : "↓ "}
+                      {Math.abs(yoyPct).toFixed(1)}% vs ’25
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Paired Bars Chart */}
+              <div className="relative pt-6 pb-2">
+                <div className="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-neutral-400 font-mono">
+                  {yoyTicks.map((tick, i) => (
+                    <div
+                      key={i}
+                      className={cn(
+                        "flex items-center justify-between pb-1",
+                        i < yoyTicks.length - 1 && "border-b border-neutral-100"
+                      )}
+                    >
+                      <span className="w-8">{tick >= 1000 ? `${(tick / 1000).toFixed(1)}k` : tick}</span>
+                      <span className="w-full border-t border-dashed border-neutral-200/70 ml-2" />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="relative h-56 w-full pt-8 flex items-end justify-between pl-7 pr-2 sm:px-8 z-10">
+                  {yoyData.map((d, index) => {
+                    const h25 = d.value2025 > 0 ? Math.max(8, Math.round((d.value2025 / maxYoY) * 88)) : 2;
+                    const h26 = d.value2026 > 0 ? Math.max(8, Math.round((d.value2026 / maxYoY) * 88)) : 2;
+                    const isSelected = Boolean(selectedMonth && selectedMonth.toLowerCase() === d.name.toLowerCase());
+                    const base25 = d.isPartial2026 && typeof d.value2025Mtd === "number" ? d.value2025Mtd : d.value2025;
+                    const diff = d.value2026 - base25;
+                    const pct = base25 > 0 ? (diff / base25) * 100 : 0;
+
+                    return (
+                      <div
+                        key={d.name}
+                        onClick={() => onSelectMonth && onSelectMonth(isSelected ? "" : d.name)}
+                        onMouseEnter={() => setHoveredIdx(index)}
+                        onMouseLeave={() => setHoveredIdx(null)}
+                        className="flex flex-col items-center gap-2 group cursor-pointer h-full justify-end relative flex-1 max-w-[64px] mx-0.5"
+                      >
+                        {hoveredIdx === index && (
+                          <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-neutral-950 text-white font-mono text-[10px] px-2.5 py-1.5 rounded shadow-xl pointer-events-none whitespace-nowrap z-30 flex flex-col gap-0.5">
+                            <span className="text-neutral-300 text-[9px]">
+                              {d.name}{d.isPartial2026 && d.maxDay2026 ? ` (corte d.${d.maxDay2026})` : ""}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <span>’26: <strong>{formatNumber(d.value2026)}</strong></span>
+                              <span className="text-neutral-400">’25: {formatNumber(base25)}{d.isPartial2026 ? `/${formatNumber(d.value2025)}` : ""}</span>
+                              {base25 > 0 && d.value2026 > 0 && (
+                                <span className={diff >= 0 ? "text-emerald-300" : "text-neutral-400"}>
+                                  {diff >= 0 ? `+${pct.toFixed(1)}%` : `${pct.toFixed(1)}%`}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="w-full h-full flex items-end justify-center gap-0.5 sm:gap-1">
+                          {/* 2025 Bar */}
+                          <div
+                            className="w-2.5 sm:w-3.5 md:w-4 rounded-t-xs bg-neutral-300 group-hover:bg-neutral-400 transition-all"
+                            style={{ height: `${h25}%` }}
+                          />
+                          {/* 2026 Bar */}
+                          <div
+                            className={cn(
+                              "w-2.5 sm:w-3.5 md:w-4 rounded-t-xs bg-neutral-900 group-hover:bg-black transition-all",
+                              isSelected && "ring-2 ring-emerald-500 ring-offset-1"
+                            )}
+                            style={{ height: `${h26}%` }}
+                          />
+                        </div>
+
+                        <span
+                          className={cn(
+                            "text-[10px] sm:text-[11px] font-mono transition-colors truncate",
+                            isSelected ? "text-emerald-700 font-bold" : "text-neutral-500 group-hover:text-neutral-900 font-medium"
+                          )}
+                        >
+                          {d.name.slice(0, 3)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="pt-3 border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between text-[11px] font-mono text-neutral-500 mt-2 gap-1">
+                <span>
+                  Corte equivalente:{" "}
+                  <strong className="text-neutral-900 font-semibold">{formatNumber(total2026)}</strong> en 2026 vs{" "}
+                  <strong className="text-neutral-900 font-semibold">{formatNumber(comparable2025)}</strong> en 2025{" "}
+                  ({yoyDiff >= 0 ? `+${formatNumber(yoyDiff)}` : formatNumber(yoyDiff)} inst.)
+                </span>
+                <span className="text-neutral-400">
+                  Cierre total 2025: {formatNumber(full2025)} inst.
+                </span>
+              </div>
+            </div>
+          );
+        })()
+      ) : viewMode === "mtdComparison" ? (
         <DayByDayComparisonCard
           installations={installations}
           solicitudes={solicitudes}
@@ -367,7 +535,7 @@ export function SalesTrendBarChart({
                     {/* Hover tooltip for other bars */}
                     {!isPeak && hoveredIdx === index && (
                       <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-mono text-white bg-neutral-900 px-1.5 py-0.5 rounded shadow-sm pointer-events-none whitespace-nowrap z-20">
-                        {formatNumber(d.value)}
+                        {formatNumber(d.value)}{typeof d.subValue === "number" && d.subValue > 0 ? ` · ’25: ${formatNumber(d.subValue)}` : ""}
                       </div>
                     )}
 

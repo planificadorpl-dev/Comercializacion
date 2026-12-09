@@ -372,9 +372,10 @@ function parseCurrencyVal(val) {
       estatus: estatus,
       plan: (obj["PLAN"] || obj["plan"] || "").toUpperCase().replace(/MB[MCE]/g, "MB").replace("GBC", "GB"),
       power_go: (obj["POWER GO"] || obj["power_go"] || "").toUpperCase() === "SI" ? "SI" : "NO",
-      servicio: obj["SERVICIO"] || obj["servicio"] || "RESIDENCIAL",
-      oficina: (obj["OFICINA"] || obj["oficina"] || (asesor === "TAQUILLA" ? "OFICINA PRINCIPAL" : "OTROS")).toUpperCase(),
-      estado: obj["ESTADO"] || obj["estado"] || ((zona === "DISTRITO CAPITAL" || zona === "D.C.") ? "D.C." : (zona === "TEJERIAS" || zona === "EL CONSEJO") ? "ARAGUA" : "MIRANDA")
+      servicio: (obj["SERVICIO"] || obj["servicio"] || "RESIDENCIAL").toUpperCase(),
+      oficina: (obj["OFICINA"] || obj["oficina"] || OFICINA_MAP[asesor] || (asesor === "TAQUILLA" ? "OFICINA PRINCIPAL" : "OTROS")).toUpperCase(),
+      estado: obj["ESTADO"] || obj["estado"] || getEstadoFromZona(zona) || ((zona === "DISTRITO CAPITAL" || zona === "D.C.") ? "DISTRITO CAPITAL" : (zona === "TEJERIAS" || zona === "EL CONSEJO") ? "ARAGUA" : "MIRANDA"),
+      pw: obj["PW"] || ""
     };
   }).filter(Boolean);
 }

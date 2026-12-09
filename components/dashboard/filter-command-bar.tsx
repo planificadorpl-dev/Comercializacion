@@ -33,6 +33,8 @@ interface FilterCommandBarProps {
   onDateChange: (type: "dateFrom" | "dateTo", value: string) => void;
   onResetFilters: () => void;
   onOpenAdvisorConfig?: () => void;
+  isComparingYears?: boolean;
+  onToggleCompareYears?: () => void;
 }
 
 export function FilterCommandBar({
@@ -42,6 +44,8 @@ export function FilterCommandBar({
   onDateChange,
   onResetFilters,
   onOpenAdvisorConfig,
+  isComparingYears = false,
+  onToggleCompareYears,
 }: FilterCommandBarProps) {
   const [search, setSearch] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -115,7 +119,11 @@ export function FilterCommandBar({
   currentFilters.statuses.forEach((st) => activeChips.push({ category: "statuses", label: "Estatus", value: st }));
   currentFilters.technicians.forEach((t) => activeChips.push({ category: "technicians", label: "Técnico", value: t }));
 
-  const hasActiveFilters = activeChips.length > 0 || currentFilters.dateFrom || currentFilters.dateTo;
+  const hasActiveFilters =
+    activeChips.length > 0 ||
+    Boolean(currentFilters.dateFrom) ||
+    Boolean(currentFilters.dateTo) ||
+    (currentFilters.year && currentFilters.year !== "2026");
 
   return (
     <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 text-xs font-mono select-none w-full justify-between sm:justify-start">
@@ -302,28 +310,49 @@ export function FilterCommandBar({
         )}
       </div>
 
+      {/* Minimalist Year & YoY Switcher (Inline, zero boxes per visual rules) */}
+      <div className="flex items-center gap-2.5 text-xs shrink-0 px-1">
+        <span className="text-neutral-400 text-[11px] hidden md:inline">Año:</span>
+        {(["2026", "2025", "ALL"] as const).map((yr) => {
+          const active = !isComparingYears && (currentFilters.year || "2026") === yr;
+          return (
+            <button
+              key={yr}
+              type="button"
+              onClick={() => onFilterChange("year", yr)}
+              className={cn(
+                "transition-colors cursor-pointer py-1",
+                active
+                  ? "text-neutral-950 font-semibold underline decoration-neutral-900 underline-offset-4"
+                  : "text-neutral-400 hover:text-neutral-800"
+              )}
+            >
+              {yr === "ALL" ? "Todos" : yr}
+            </button>
+          );
+        })}
+        {onToggleCompareYears && (
+          <>
+            <span className="text-neutral-200 select-none">|</span>
+            <button
+              type="button"
+              onClick={onToggleCompareYears}
+              className={cn(
+                "transition-colors cursor-pointer py-1 whitespace-nowrap",
+                isComparingYears
+                  ? "text-neutral-950 font-semibold underline decoration-neutral-900 underline-offset-4"
+                  : "text-neutral-400 hover:text-neutral-800"
+              )}
+              title="Comparar rendimiento mes a mes 2026 vs 2025"
+            >
+              2026 vs 2025
+            </button>
+          </>
+        )}
+      </div>
+
       {/* Date Filter Trigger */}
       <div className="relative shrink-0" ref={datePickerRef}>
-        {/* Minimalist Year Switcher */}
-        <div className="flex items-center gap-2 text-xs shrink-0 pr-1">
-          {(["2026", "2025", "ALL"] as const).map((yr) => {
-            const active = (currentFilters.year || "2026") === yr;
-            return (
-              <button
-                key={yr}
-                type="button"
-                onClick={() => onFilterChange("year", yr)}
-                className={cn(
-                  "transition-colors cursor-pointer",
-                  active ? "text-neutral-900 font-medium" : "text-neutral-400 hover:text-neutral-700"
-                )}
-              >
-                {yr === "ALL" ? "Todos" : yr}
-              </button>
-            );
-          })}
-        </div>
-
         <button
           type="button"
           onClick={() => setShowDatePicker(!showDatePicker)}

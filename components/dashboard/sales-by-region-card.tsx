@@ -14,6 +14,7 @@ export interface ZoneSparklineItem {
 export interface ZoneItem {
   name: string;
   value: number;
+  yoyValue?: number;
   history?: (number | ZoneSparklineItem)[];
   isPositive?: boolean;
 }
@@ -180,14 +181,7 @@ export function SalesByRegionCard({
 
   // Top 6 zones with real dynamic sparkline curves (3x2 grid)
   const top6WithCurves = useMemo(() => {
-    const rawList = data.length > 0 ? data.slice(0, 6) : [
-      { name: "Distrito Capital", value: 3302 },
-      { name: "Los Teques", value: 3248 },
-      { name: "Tejerías", value: 758 },
-      { name: "San Antonio", value: 526 },
-      { name: "Guarenas", value: 395 },
-      { name: "La Guaira", value: 327 },
-    ];
+    const rawList = data.slice(0, 6);
 
     return rawList.map((d) => {
       const percentage = Math.min(100, Math.round((d.value / total) * 100));
@@ -206,6 +200,7 @@ export function SalesByRegionCard({
       return {
         name: d.name,
         value: d.value,
+        yoyValue: d.yoyValue,
         percentage,
         history: d.history,
         isPositive,
@@ -295,9 +290,9 @@ export function SalesByRegionCard({
                         </span>
                       </div>
 
-                      {/* Volume row: Number of installations */}
-                      <span className="text-[10px] font-mono text-neutral-500 block">
-                        {formatNumber(region.value)} inst.
+                      {/* Volume row: Number of installations + optional 2025 YoY match */}
+                      <span className="text-[10px] font-mono text-neutral-500 block truncate">
+                        {formatNumber(region.value)} inst.{typeof region.yoyValue === "number" ? ` · ’25: ${formatNumber(region.yoyValue)}` : ""}
                       </span>
                     </div>
 

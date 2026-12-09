@@ -54,12 +54,7 @@ export function PlansCard({
 
   const topPlans = useMemo(() => {
     if (validPlans.length === 0) {
-      return [
-        { name: "400 MB", value: 1192, percentage: 85 },
-        { name: "600 MB", value: 154, percentage: 11 },
-        { name: "800 MB", value: 28, percentage: 2 },
-        { name: "1 GB", value: 28, percentage: 2 },
-      ];
+      return [];
     }
     return validPlans.slice(0, 5).map((d) => ({
       name: d.name,

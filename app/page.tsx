@@ -82,7 +82,7 @@ export default function DashboardPage() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [comparisonModalOpen, setComparisonModalOpen] = useState(false);
   const [isTrendExpanded, setIsTrendExpanded] = useState(false);
-  const [trendViewMode, setTrendViewMode] = useState<"monthly" | "daily" | "mtdComparison">("monthly");
+  const [trendViewMode, setTrendViewMode] = useState<"monthly" | "daily" | "mtdComparison" | "yoyComparison">("monthly");
   const [activeSection, setActiveSection] = useState("principal");
   const [advisorConfigOpen, setAdvisorConfigOpen] = useState(false);
   const [configInitialTab, setConfigInitialTab] = useState<PersonnelTab>("asesores");
@@ -182,22 +182,32 @@ export default function DashboardPage() {
           setTechOverrides(operationalResult.activeTechOverrides);
         }
 
-        // Save fresh summary to LocalStorage for instant 0ms startup next time
-        try {
-          const m = calculateAdvancedMetrics(cachedRawData, cachedRawData, cachedRawSolicitudes);
-          const freshSummary: CachedKPISummary = {
-            totalInstalaciones: cachedRawData.length,
-            totalSolicitudes: cachedRawSolicitudes.length,
-            nuevosServicios: m.counters?.nuevosServicios || 0,
-            routerCount: m.counters?.routerCount || 0,
-            powerGoCount: m.counters?.powerGoCount || 0,
-            topAsesor: m.counters?.topAsesor || "N/A",
-            maxVentas: m.counters?.maxVentas || 0,
-            timestamp: Date.now(),
-          };
-          setKPISummaryCache(freshSummary);
-          setKpiSummary(freshSummary);
-        } catch {}
+        // Save fresh summary to LocalStorage for instant 0ms startup next time (scoped to default 2026 + current month, never overwriting with empty 0s)
+        if (cachedRawData.length > 0) {
+          try {
+            const defMonth = getCurrentSpanishMonth().toLowerCase();
+            const defInst = cachedRawData.filter(
+              (d) => (d.anio || d.fecha?.slice(0, 4)) === "2026" && (d.mes || "").toLowerCase() === defMonth
+            );
+            const defInstYear = cachedRawData.filter((d) => (d.anio || d.fecha?.slice(0, 4)) === "2026");
+            const defSol = cachedRawSolicitudes.filter(
+              (s) => (s.fecha || "").startsWith("2026") && (s.mes || "").toLowerCase() === defMonth
+            );
+            const m = calculateAdvancedMetrics(defInst, defInstYear, defSol);
+            const freshSummary: CachedKPISummary = {
+              totalInstalaciones: defInst.length,
+              totalSolicitudes: defSol.length,
+              nuevosServicios: m.counters?.nuevosServicios || 0,
+              routerCount: m.counters?.routerCount || 0,
+              powerGoCount: m.counters?.powerGoCount || 0,
+              topAsesor: m.counters?.topAsesor || "N/A",
+              maxVentas: m.counters?.maxVentas || 0,
+              timestamp: Date.now(),
+            };
+            setKPISummaryCache(freshSummary);
+            setKpiSummary(freshSummary);
+          } catch {}
+        }
       }
 
       if (tvLab) {
@@ -240,11 +250,62 @@ export default function DashboardPage() {
     });
   };
 
+  // Helper for year matching across installations and solicitudes
+  const activeYear = filters.year || "2026";
+  const isYear2025 = activeYear === "2025";
+  const isYear2026 = activeYear === "2026";
+
+  const isItemInActiveYear = useCallback(
+    (item: { fecha?: string | null; anio?: string | null }) => {
+      if (activeYear === "ALL") return true;
+      const yr = item.anio || (item.fecha ? String(item.fecha).slice(0, 4) : "");
+      return yr === activeYear;
+    },
+    [activeYear]
+  );
+
+  // Baseline 2025 installations matching active dimensional filters (Zone, Sector, Advisor, Technician, Status, Oficina)
+  // Enables direct 2026 vs 2025 matching across KPIs, Monthly Chart, Zones, and Technicians
+  const matched2025WithoutMonthOrDate = useMemo(() => {
+    return rawData.filter((item) => {
+      const yr = item.anio || (item.fecha ? String(item.fecha).slice(0, 4) : "");
+      if (yr !== "2025") return false;
+      const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
+      const matchZone = isZoneMatched(item.zona);
+      const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
+      const matchSector = filters.sectors.length === 0 || filters.sectors.includes(item.sector);
+      const matchTechnician =
+        filters.technicians.length === 0 ||
+        filters.technicians.includes(item.tecnico_1) ||
+        filters.technicians.includes(item.tecnico_2 || "");
+      const matchOficina = filters.oficinas.length === 0 || filters.oficinas.includes(item.oficina);
+      return matchAdvisor && matchZone && matchStatus && matchSector && matchTechnician && matchOficina;
+    });
+  }, [rawData, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.technicians, filters.oficinas]);
+
+  // Baseline 2026 installations matching active dimensional filters (used by 2026 vs 2025 chart regardless of active year tab)
+  const matched2026WithoutMonthOrDate = useMemo(() => {
+    return rawData.filter((item) => {
+      const yr = item.anio || (item.fecha ? String(item.fecha).slice(0, 4) : "");
+      if (yr !== "2026") return false;
+      const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
+      const matchZone = isZoneMatched(item.zona);
+      const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
+      const matchSector = filters.sectors.length === 0 || filters.sectors.includes(item.sector);
+      const matchPlan = !filters.plans || filters.plans.length === 0 || filters.plans.includes(item.plan);
+      const matchTechnician =
+        filters.technicians.length === 0 ||
+        filters.technicians.includes(item.tecnico_1) ||
+        filters.technicians.includes(item.tecnico_2 || "");
+      const matchOficina = filters.oficinas.length === 0 || filters.oficinas.includes(item.oficina);
+      return matchAdvisor && matchZone && matchStatus && matchSector && matchPlan && matchTechnician && matchOficina;
+    });
+  }, [rawData, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.technicians, filters.oficinas]);
+
   // Filter Logic for Cuadro Diario without month and without date (used for trend charts)
   const filteredDataWithoutMonthOrDate = useMemo(() => {
-    const activeYear = filters.year || "2026";
     return rawData.filter((item) => {
-      const matchYear = activeYear === "ALL" || (item.fecha || "").startsWith(activeYear);
+      const matchYear = isItemInActiveYear(item);
       const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
       const matchZone = isZoneMatched(item.zona);
       const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
@@ -267,13 +328,12 @@ export default function DashboardPage() {
         matchOficina
       );
     });
-  }, [rawData, filters.year, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.technicians, filters.oficinas]);
+  }, [rawData, isItemInActiveYear, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.technicians, filters.oficinas]);
 
   // Filter Logic for Cuadro Diario (Instalaciones Realizadas)
   const filteredDataWithoutMonth = useMemo(() => {
-    const activeYear = filters.year || "2026";
     return rawData.filter((item) => {
-      const matchYear = activeYear === "ALL" || (item.fecha || "").startsWith(activeYear);
+      const matchYear = isItemInActiveYear(item);
       const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
       const matchZone = isZoneMatched(item.zona);
       const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
@@ -304,9 +364,10 @@ export default function DashboardPage() {
     });
   }, [rawData, filters]);
 
-  // Filtered data specifically for TechniciansCard (keeps all technicians visible for comparison and selection while respecting month, zone, sector, status, plan, date)
+  // Filtered data specifically for TechniciansCard (keeps all technicians visible for comparison and selection while respecting year, month, zone, sector, status, plan, date)
   const filteredDataWithoutTechnician = useMemo(() => {
     return rawData.filter((item) => {
+      if (!isItemInActiveYear(item)) return false;
       const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
       const matchZone = isZoneMatched(item.zona);
       const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
@@ -333,10 +394,11 @@ export default function DashboardPage() {
         matchMonth
       );
     });
-  }, [rawData, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.oficinas, filters.dateFrom, filters.dateTo, filters.months]);
+  }, [rawData, isItemInActiveYear, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.oficinas, filters.dateFrom, filters.dateTo, filters.months]);
 
   const filteredDataWithoutTechnicianOrMonthOrDate = useMemo(() => {
     return rawData.filter((item) => {
+      if (!isItemInActiveYear(item)) return false;
       const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
       const matchZone = isZoneMatched(item.zona);
       const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
@@ -353,11 +415,12 @@ export default function DashboardPage() {
         matchOficina
       );
     });
-  }, [rawData, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.oficinas]);
+  }, [rawData, isItemInActiveYear, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.oficinas]);
 
-  // Filtered data specifically for SectorsCard (keeps all sectors visible for comparison and selection while respecting technician, advisor, month, zone, status, plan, oficina, date)
+  // Filtered data specifically for SectorsCard (keeps all sectors visible for comparison and selection while respecting year, technician, advisor, month, zone, status, plan, oficina, date)
   const filteredDataWithoutSector = useMemo(() => {
     return rawData.filter((item) => {
+      if (!isItemInActiveYear(item)) return false;
       const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
       const matchZone = isZoneMatched(item.zona);
       const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
@@ -387,7 +450,7 @@ export default function DashboardPage() {
         matchMonth
       );
     });
-  }, [rawData, filters.advisors, filters.zones, filters.statuses, filters.plans, filters.technicians, filters.oficinas, filters.dateFrom, filters.dateTo, filters.months]);
+  }, [rawData, isItemInActiveYear, filters.advisors, filters.zones, filters.statuses, filters.plans, filters.technicians, filters.oficinas, filters.dateFrom, filters.dateTo, filters.months]);
 
   // All sectors with aggregated count for the SectorsCard
   const sectorsData = useMemo(() => {
@@ -406,6 +469,7 @@ export default function DashboardPage() {
   // Filtered data specifically without advisor filter (used for TopAdvisorsCard persistence and calculating advisor's % share of total)
   const filteredDataWithoutAdvisor = useMemo(() => {
     return rawData.filter((item) => {
+      if (!isItemInActiveYear(item)) return false;
       const matchZone = isZoneMatched(item.zona);
       const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
       const matchSector = filters.sectors.length === 0 || filters.sectors.includes(item.sector);
@@ -435,11 +499,12 @@ export default function DashboardPage() {
         matchMonth
       );
     });
-  }, [rawData, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.technicians, filters.oficinas, filters.dateFrom, filters.dateTo, filters.months]);
+  }, [rawData, isItemInActiveYear, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.technicians, filters.oficinas, filters.dateFrom, filters.dateTo, filters.months]);
 
   // Solicitudes without advisor filter (used to compute what % of total solicitudes an advisor accounts for)
   const filteredSolicitudesWithoutAdvisor = useMemo(() => {
     return rawSolicitudes.filter((item) => {
+      if (!isItemInActiveYear(item)) return false;
       const matchZone = isZoneMatched(item.zona, item.estado);
       const matchSector =
         filters.sectors.length === 0 ||
@@ -452,7 +517,7 @@ export default function DashboardPage() {
 
       return matchZone && matchSector && matchMonth && matchDateFrom && matchDateTo;
     });
-  }, [rawSolicitudes, filters.zones, filters.sectors, filters.months, filters.dateFrom, filters.dateTo]);
+  }, [rawSolicitudes, isItemInActiveYear, filters.zones, filters.sectors, filters.months, filters.dateFrom, filters.dateTo]);
 
   // All advisors aggregated without advisor filter (keeps all advisors visible with the selected one highlighted)
   const advisorsDataWithoutAdvisorFilter = useMemo(() => {
@@ -515,6 +580,7 @@ export default function DashboardPage() {
   // Filter Logic for Solicitudes without month and without date (used for multi-month sparkline & MoM comparisons)
   const filteredSolicitudesWithoutMonthOrDate = useMemo(() => {
     return rawSolicitudes.filter((item) => {
+      if (!isItemInActiveYear(item)) return false;
       const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
       const matchZone = isZoneMatched(item.zona, item.estado);
       const matchSector =
@@ -523,7 +589,7 @@ export default function DashboardPage() {
 
       return matchAdvisor && matchZone && matchSector;
     });
-  }, [rawSolicitudes, filters.advisors, filters.zones, filters.sectors]);
+  }, [rawSolicitudes, isItemInActiveYear, filters.advisors, filters.zones, filters.sectors]);
 
   // Filter Logic for Solicitudes without date
   const filteredSolicitudesWithoutDate = useMemo(() => {
@@ -615,24 +681,26 @@ export default function DashboardPage() {
     };
   }, [filteredDataWithoutMonth, filteredSolicitudesWithoutMonthOrDate, filters.months]);
 
-  // Options from RAW data (Advisors from normalized Solicitudes sheet)
+  // Options scoped to active year so dropdowns reflect relevant personnel, sectors, and months
   const options = useMemo(() => {
+    const scopedInst = rawData.filter(isItemInActiveYear);
+    const scopedSol = rawSolicitudes.filter(isItemInActiveYear);
     const unique = (key: keyof Installation) =>
-      Array.from(new Set(rawData.map((i) => formatProperCase(String(i[key] || ""))).filter(Boolean)));
+      Array.from(new Set(scopedInst.map((i) => formatProperCase(String(i[key] || ""))).filter(Boolean)));
 
     const allTechs = new Set<string>();
-    rawData.forEach((i) => {
+    scopedInst.forEach((i) => {
       if (i.tecnico_1) allTechs.add(formatProperCase(i.tecnico_1));
       if (i.tecnico_2) allTechs.add(formatProperCase(i.tecnico_2));
     });
 
     const normalizedAdvisors = Array.from(
       new Set([
-        ...rawData.map((i) => formatProperCase(i.asesor)),
-        ...rawSolicitudes.map((s) => formatProperCase(s.asesor)),
+        ...scopedInst.map((i) => formatProperCase(i.asesor)),
+        ...scopedSol.map((s) => formatProperCase(s.asesor)),
       ])
     )
-      .filter((a) => a && a !== "Sin Asesor" && a !== "N/a")
+      .filter((a) => a && a !== "Sin Asesor" && a !== "N/a" && a !== "Otros")
       .sort();
 
     return {
@@ -640,17 +708,17 @@ export default function DashboardPage() {
       zones: unique("zona").sort(),
       sectors: unique("sector").sort(),
       statuses: unique("estatus").sort(),
-      months: unique("mes"),
+      months: unique("mes").sort((a, b) => getMonthIndex(a) - getMonthIndex(b)),
       technicians: Array.from(allTechs).sort(),
     };
-  }, [rawData, rawSolicitudes]);
+  }, [rawData, rawSolicitudes, isItemInActiveYear]);
 
   // Cascading options (e.g. Sectors depend on Zones)
   const dynamicSectors = useMemo(() => {
     if (filters.zones.length === 0) {
       return options.sectors;
     }
-    const filteredByZone = rawData.filter((i) => isZoneMatched(i.zona));
+    const filteredByZone = rawData.filter((i) => isItemInActiveYear(i) && isZoneMatched(i.zona));
     return Array.from(new Set(filteredByZone.map((i) => String(i.sector || ""))))
       .filter(Boolean)
       .sort();
@@ -659,7 +727,10 @@ export default function DashboardPage() {
 
   const handleFilterChange = (type: keyof FilterState, value: string) => {
     if (type === "year") {
-      setFilters((prev) => ({ ...prev, year: value }));
+      setFilters((prev) => ({ ...prev, year: value, dateFrom: "", dateTo: "" }));
+      if (trendViewMode === "yoyComparison" && value !== "2026") {
+        setTrendViewMode("monthly");
+      }
       return;
     }
     const normalizedValue = type === "zones" ? formatProperCase(value) : value;
@@ -719,19 +790,98 @@ export default function DashboardPage() {
     }));
   };
 
+  // Interannual (YoY) 2026 vs 2025 Monthly Series + Active Period KPI Match
+  const yoyMonthlyData = useMemo(() => {
+    const map26: Record<string, number> = {};
+    const map25: Record<string, number> = {};
+    matched2026WithoutMonthOrDate.forEach((item) => {
+      const m = formatProperCase(item.mes || "");
+      if (m && m !== "N/a") map26[m] = (map26[m] || 0) + 1;
+    });
+    matched2025WithoutMonthOrDate.forEach((item) => {
+      const m = formatProperCase(item.mes || "");
+      if (m && m !== "N/a") map25[m] = (map25[m] || 0) + 1;
+    });
+
+    return MONTH_ORDER.filter((m) => (map26[m] || 0) > 0 || (map25[m] || 0) > 0).map((m) => {
+      const maxDay26 = getMaxDayForMonth(matched2026WithoutMonthOrDate, m);
+      const isPartial26 = (map26[m] || 0) > 0 && maxDay26 < 28;
+      let val25Mtd = map25[m] || 0;
+      if (isPartial26) {
+        const mUpper = m.toUpperCase();
+        val25Mtd = matched2025WithoutMonthOrDate.filter((it) => {
+          if ((it.mes || "").toUpperCase() !== mUpper) return false;
+          const d = getDayFromDate(it.fecha);
+          return d > 0 && d <= maxDay26;
+        }).length;
+      }
+      return {
+        name: m,
+        value2026: map26[m] || 0,
+        value2025: map25[m] || 0,
+        value2025Mtd: val25Mtd,
+        isPartial2026: isPartial26,
+        maxDay2026: maxDay26,
+      };
+    });
+  }, [matched2026WithoutMonthOrDate, matched2025WithoutMonthOrDate]);
+
+  // Matched 2025 rows for the exact active month & MTD cutoff when viewing 2026
+  const matched2025ForActivePeriod = useMemo(() => {
+    if (!isYear2026) return [];
+    const filterByMonthAndCutoff = (items: Installation[]) => {
+      return items.filter((item) => {
+        const matchMonth =
+          filters.months.length === 0 ||
+          filters.months.some((m) => m.toLowerCase() === (item.mes || "").toLowerCase());
+        if (!matchMonth) return false;
+        if (momStats.isPartialMonth && momStats.isSingleMonth) {
+          const d = getDayFromDate(item.fecha);
+          return d > 0 && d <= momStats.maxDay;
+        }
+        return true;
+      });
+    };
+    return filterByMonthAndCutoff(matched2025WithoutMonthOrDate);
+  }, [isYear2026, matched2025WithoutMonthOrDate, filters.months, momStats.isPartialMonth, momStats.isSingleMonth, momStats.maxDay]);
+
+  const yoyKPIStats = useMemo(() => {
+    if (!isYear2026 || matched2025WithoutMonthOrDate.length === 0) return null;
+    const inst2025 = matched2025ForActivePeriod.length;
+    const nuevos2025 = matched2025ForActivePeriod.filter((i) => isNuevoServicioStatus(i.estatus)).length;
+    const instDeltaPct = inst2025 > 0 ? ((totalInstalaciones - inst2025) / inst2025) * 100 : null;
+    const currentNuevos = metrics?.counters?.nuevosServicios || 0;
+    const nuevosDeltaPct = nuevos2025 > 0 ? ((currentNuevos - nuevos2025) / nuevos2025) * 100 : null;
+    return {
+      inst2025,
+      instDeltaPct,
+      nuevos2025,
+      nuevosDeltaPct,
+    };
+  }, [isYear2026, matched2025WithoutMonthOrDate.length, matched2025ForActivePeriod, totalInstalaciones, metrics?.counters?.nuevosServicios]);
+
   // Full monthly trend calculated from filteredDataWithoutMonthOrDate so all 12 months stay available in the chart
   const monthlyTrendData = useMemo(() => {
     const counts: Record<string, number> = {};
+    const counts2025: Record<string, number> = {};
     filteredDataWithoutMonthOrDate.forEach((item) => {
       const m = formatProperCase(item.mes || "N/A");
       if (m && m !== "N/a") {
         counts[m] = (counts[m] || 0) + 1;
       }
     });
+    if (isYear2026) {
+      matched2025WithoutMonthOrDate.forEach((item) => {
+        const m = formatProperCase(item.mes || "N/A");
+        if (m && m !== "N/a") {
+          counts2025[m] = (counts2025[m] || 0) + 1;
+        }
+      });
+    }
     return Object.entries(counts)
-      .map(([name, value]) => ({ name, value }))
+      .map(([name, value]) => ({ name, value, subValue: isYear2026 ? counts2025[name] : undefined }))
       .sort((a, b) => getMonthIndex(a.name) - getMonthIndex(b.name));
-  }, [filteredDataWithoutMonthOrDate]);
+  }, [filteredDataWithoutMonthOrDate, isYear2026, matched2025WithoutMonthOrDate]);
 
   const monthlySolicitudesData = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -801,12 +951,19 @@ export default function DashboardPage() {
     });
     const sortedMonths = Object.keys(monthCounts).sort((a, b) => getMonthIndex(a) - getMonthIndex(b));
 
-    // 2. Count by zone in current filtered scope (for current card values)
+    // 2. Count by zone in current filtered scope (for current card values) + matched 2025 zone counts
     const currentZoneCounts: Record<string, number> = {};
     filteredData.forEach((item) => {
       const z = formatProperCase(String(item.zona || "N/A"));
       currentZoneCounts[z] = (currentZoneCounts[z] || 0) + 1;
     });
+    const yoyZoneCounts: Record<string, number> = {};
+    if (isYear2026) {
+      matched2025ForActivePeriod.forEach((item) => {
+        const z = formatProperCase(String(item.zona || "N/A"));
+        yoyZoneCounts[z] = (yoyZoneCounts[z] || 0) + 1;
+      });
+    }
 
     // 3. Count by zone and month across all months
     const zoneMonthCounts: Record<string, Record<string, number>> = {};
@@ -864,12 +1021,13 @@ export default function DashboardPage() {
         return {
           name,
           value: val,
+          yoyValue: isYear2026 ? (yoyZoneCounts[name] ?? 0) : undefined,
           history,
           isPositive,
         };
       })
       .sort((a, b) => b.value - a.value);
-  }, [filteredData, filteredDataWithoutMonthOrDate, filters.months]);
+  }, [filteredData, filteredDataWithoutMonthOrDate, filters.months, isYear2026, matched2025ForActivePeriod]);
 
   // Real multi-month historical trend for each technician (keeps all technicians visible for comparison and allows switching)
   const techsWithAnnualHistory = useMemo(() => {
@@ -930,6 +1088,28 @@ export default function DashboardPage() {
       });
     }
 
+    // Matched 2025 tickets per canonical technician (without technician filter so all technicians show their ’25 match)
+    const yoyTechCounts: Record<string, number> = {};
+    if (isYear2026) {
+      rawData.forEach((item) => {
+        const yr = item.anio || (item.fecha ? String(item.fecha).slice(0, 4) : "");
+        if (yr !== "2025") return;
+        const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
+        const matchZone = isZoneMatched(item.zona);
+        const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
+        const matchSector = filters.sectors.length === 0 || filters.sectors.includes(item.sector);
+        const matchOficina = filters.oficinas.length === 0 || filters.oficinas.includes(item.oficina);
+        const matchMonth = filters.months.length === 0 || filters.months.some((m) => m.toLowerCase() === (item.mes || "").toLowerCase());
+        if (!(matchAdvisor && matchZone && matchStatus && matchSector && matchOficina && matchMonth)) return;
+        if (momStats.isPartialMonth && momStats.isSingleMonth) {
+          const d = getDayFromDate(item.fecha);
+          if (!(d > 0 && d <= momStats.maxDay)) return;
+        }
+        if (item.tecnico_1) yoyTechCounts[item.tecnico_1] = (yoyTechCounts[item.tecnico_1] || 0) + 1;
+        if (item.tecnico_2) yoyTechCounts[item.tecnico_2] = (yoyTechCounts[item.tecnico_2] || 0) + 1;
+      });
+    }
+
     return Object.entries(techCounts)
       .map(([name, stats]) => {
         const relevantMonths = activeMonthIdx >= 0 
@@ -953,13 +1133,14 @@ export default function DashboardPage() {
         return {
           name,
           value: stats.count,
+          yoyValue: isYear2026 && yoyTechCounts[name] ? yoyTechCounts[name] : undefined,
           equipo: stats.team,
           history,
           isPositive,
         };
       })
       .sort((a, b) => b.value - a.value);
-  }, [filteredDataWithoutTechnician, filteredDataWithoutTechnicianOrMonthOrDate, filters.months]);
+  }, [filteredDataWithoutTechnician, filteredDataWithoutTechnicianOrMonthOrDate, filters.months, isYear2026, rawData, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.oficinas, momStats.isPartialMonth, momStats.isSingleMonth, momStats.maxDay]);
 
   // Real multi-month and MoM historical comparison for each advisor
   const advisorsWithMoM = useMemo(() => {
@@ -1315,6 +1496,15 @@ export default function DashboardPage() {
               onDateChange={handleDateChange}
               onResetFilters={handleResetFilters}
               onOpenAdvisorConfig={() => setAdvisorConfigOpen(true)}
+              isComparingYears={trendViewMode === "yoyComparison"}
+              onToggleCompareYears={() => {
+                if (trendViewMode === "yoyComparison") {
+                  setTrendViewMode("monthly");
+                } else {
+                  setFilters((prev) => ({ ...prev, year: "2026" }));
+                  setTrendViewMode("yoyComparison");
+                }
+              }}
             />
           </div>
           {/* ROW 0: KPI METRIC CARDS (Feathered reference dividers) */}
@@ -1362,6 +1552,10 @@ export default function DashboardPage() {
                         }`
                       : filters.dateFrom && filters.dateFrom === filters.dateTo
                       ? `Día ${filters.dateFrom.split("-")[2]} filtrado`
+                      : yoyKPIStats && yoyKPIStats.inst2025 > 0
+                      ? `${momStats.isPartialMonth ? `al d.${momStats.maxDay} ` : ""}en ’25: ${formatNumber(yoyKPIStats.inst2025)} (${
+                          (yoyKPIStats.instDeltaPct ?? 0) >= 0 ? "+" : ""
+                        }${(yoyKPIStats.instDeltaPct ?? 0).toFixed(1)}% YoY)`
                       : momStats.isPartialMonth && momStats.inst.prevMonth
                       ? `${formatNumber(momStats.inst.prevTotal)} al d.${momStats.maxDay} en ${momStats.inst.prevMonth.slice(0, 3)}`
                       : momStats.isSingleMonth && momStats.inst.prevMonth
@@ -1373,9 +1567,11 @@ export default function DashboardPage() {
                 />
                 <KPICard
                   label="Solicitudes"
-                  value={formatNumber(totalSolicitudes)}
+                  value={isYear2025 ? "—" : formatNumber(totalSolicitudes)}
                   trend={{
-                    value: filters.dateFrom && filters.dateFrom === filters.dateTo
+                    value: isYear2025
+                      ? "Sin registro ’25"
+                      : filters.dateFrom && filters.dateFrom === filters.dateTo
                       ? "Día activo"
                       : momStats.isSingleMonth && momStats.sol.prevMonth
                       ? `${formatKPIVariation(momStats.sol.currentTotal, momStats.sol.prevTotal, momStats.sol.deltaPct, momStats.sol.isPositive, "sol.")} vs. ${momStats.sol.prevMonth.slice(0, 3)} (${formatNumber(momStats.sol.prevTotal)})`
@@ -1385,7 +1581,9 @@ export default function DashboardPage() {
                       : true,
                   }}
                   subValue={
-                    shareContextStats?.type === "advisor"
+                    isYear2025
+                      ? "no registrado en tabla 2025"
+                      : shareContextStats?.type === "advisor"
                       ? `${shareContextStats.solShare !== null ? shareContextStats.solShare.toFixed(1) : "0.0"}% del total • demandas de ${formatProperCase(shareContextStats.name)}`
                       : shareContextStats?.type === "technician"
                       ? "Demanda global • cartera comercial"
@@ -1413,6 +1611,10 @@ export default function DashboardPage() {
                   subValue={
                     shareContextStats
                       ? `${shareContextStats.nuevosShare.toFixed(1)}% del total • altas de ${formatProperCase(shareContextStats.name)}`
+                      : yoyKPIStats && yoyKPIStats.nuevos2025 > 0
+                      ? `${momStats.isPartialMonth ? `al d.${momStats.maxDay} ` : ""}en ’25: ${formatNumber(yoyKPIStats.nuevos2025)} (${
+                          (yoyKPIStats.nuevosDeltaPct ?? 0) >= 0 ? "+" : ""
+                        }${(yoyKPIStats.nuevosDeltaPct ?? 0).toFixed(1)}% YoY)`
                       : momStats.isPartialMonth && momStats.nuevos.prevMonth
                       ? `${formatNumber(momStats.nuevos.prevTotal)} al d.${momStats.maxDay} en ${momStats.nuevos.prevMonth.slice(0, 3)}`
                       : momStats.isSingleMonth && momStats.nuevos.prevMonth
@@ -1423,9 +1625,11 @@ export default function DashboardPage() {
                 />
                 <KPICard
                   label="Routers Instalados"
-                  value={formatNumber(rawData.length > 0 ? (metrics?.counters?.routerCount || 0) : (kpiSummary?.routerCount || 0))}
+                  value={isYear2025 ? "—" : formatNumber(rawData.length > 0 ? (metrics?.counters?.routerCount || 0) : (kpiSummary?.routerCount || 0))}
                   trend={{
-                    value: momStats.isSingleMonth && momStats.routers.prevMonth
+                    value: isYear2025
+                      ? "Sin registro ’25"
+                      : momStats.isSingleMonth && momStats.routers.prevMonth
                       ? `${formatKPIVariation(momStats.routers.currentTotal, momStats.routers.prevTotal, momStats.routers.deltaPct, momStats.routers.isPositive, "Wi-Fi")} vs. ${momStats.routers.prevMonth.slice(0, 3)} (${formatNumber(momStats.routers.prevTotal)})`
                       : `${(((metrics?.counters?.routerCount || 0) / (totalInstalaciones || 1)) * 100).toFixed(1)}% Wi-Fi`,
                     isPositive: momStats.isSingleMonth && momStats.routers.prevMonth
@@ -1433,7 +1637,9 @@ export default function DashboardPage() {
                       : true,
                   }}
                   subValue={
-                    shareContextStats
+                    isYear2025
+                      ? "no registrado en tabla 2025"
+                      : shareContextStats
                       ? `${shareContextStats.routersShare.toFixed(1)}% del total • ${
                           shareContextStats.type === "advisor"
                             ? `vendidos por ${formatProperCase(shareContextStats.name)}`
@@ -1449,9 +1655,11 @@ export default function DashboardPage() {
                 />
                 <KPICard
                   label={formatProperCase(tvLabel) || "TV / Servicios"}
-                  value={formatNumber(rawData.length > 0 ? (metrics?.counters?.powerGoCount || 0) : (kpiSummary?.powerGoCount || 0))}
+                  value={isYear2025 ? "—" : formatNumber(rawData.length > 0 ? (metrics?.counters?.powerGoCount || 0) : (kpiSummary?.powerGoCount || 0))}
                   trend={{
-                    value: momStats.isSingleMonth && momStats.tv.prevMonth
+                    value: isYear2025
+                      ? "Sin registro ’25"
+                      : momStats.isSingleMonth && momStats.tv.prevMonth
                       ? `${formatKPIVariation(momStats.tv.currentTotal, momStats.tv.prevTotal, momStats.tv.deltaPct, momStats.tv.isPositive, "paquetes")} vs. ${momStats.tv.prevMonth.slice(0, 3)} (${formatNumber(momStats.tv.prevTotal)})`
                       : `${(((metrics?.counters?.powerGoCount || 0) / (totalInstalaciones || 1)) * 100).toFixed(1)}% TV`,
                     isPositive: momStats.isSingleMonth && momStats.tv.prevMonth
@@ -1459,7 +1667,9 @@ export default function DashboardPage() {
                       : true,
                   }}
                   subValue={
-                    shareContextStats
+                    isYear2025
+                      ? "no registrado en tabla 2025"
+                      : shareContextStats
                       ? `${shareContextStats.tvShare.toFixed(1)}% del total • ${
                           shareContextStats.type === "advisor"
                             ? `vendidos por ${formatProperCase(shareContextStats.name)}`
@@ -1558,6 +1768,7 @@ export default function DashboardPage() {
                     selectedAdvisor={filters.advisors[0]}
                     onSelectAdvisor={handleSelectAdvisor}
                     selectedMonth={filters.months[0]}
+                    activeYear={activeYear}
                   />
                 </div>
               </section>
@@ -1571,6 +1782,7 @@ export default function DashboardPage() {
                   title="Rendimiento Mensual"
                   subtitle="Comparativa temporal y normalización día por día"
                   data={monthlyTrendData}
+                  yoyData={yoyMonthlyData}
                   installations={filteredDataWithoutMonthOrDate}
                   solicitudes={filteredSolicitudesWithoutMonthOrDate}
                   onSelectMonth={handleSelectMonth}
@@ -1602,6 +1814,7 @@ export default function DashboardPage() {
                       : "Evolución histórica y comparativa mensual"
                   }
                   data={monthlyTrendData}
+                  yoyData={yoyMonthlyData}
                   installations={filteredDataWithoutMonthOrDate}
                   solicitudes={filteredSolicitudesWithoutMonthOrDate}
                   onSelectMonth={handleSelectMonth}
@@ -1643,6 +1856,7 @@ export default function DashboardPage() {
                   selectedAdvisor={filters.advisors[0]}
                   onSelectAdvisor={handleSelectAdvisor}
                   selectedMonth={filters.months[0]}
+                  activeYear={activeYear}
                 />
               </div>
             </section>
@@ -1715,22 +1929,26 @@ export default function DashboardPage() {
               />
             </div>
 
-            {/* COL 4: PLANES CONTRATADOS */}
+            {/* COL 4: PLANES CONTRATADOS (O TIPO DE SERVICIO EN 2025) */}
             <div className="min-h-[340px] relative">
               {/* Vertical feathered reference line on left */}
               <div className="hidden md:block absolute left-0 top-6 bottom-6 w-[1px] bg-gradient-to-b from-transparent via-neutral-300 to-transparent pointer-events-none" />
               <PlansCard
-                title="Planes Contratados"
+                title={isYear2025 ? "Tipo de Servicio" : "Planes Contratados"}
                 subtitle={
-                  momStats.isSingleMonth
+                  isYear2025
+                    ? momStats.isSingleMonth
+                      ? `Residencial vs Corporativo en ${formatProperCase(momStats.selectedMonth)} ’25`
+                      : "Distribución Residencial vs Corporativo en 2025"
+                    : momStats.isSingleMonth
                     ? `Velocidades y paquetes en ${formatProperCase(momStats.selectedMonth)}`
                     : "Distribución por velocidades y planes contratados"
                 }
                 currentPeriod={filters.months[0] ? formatProperCase(filters.months[0]) : "Todos los meses"}
-                data={metrics?.charts?.byPlan || []}
+                data={isYear2025 ? (metrics?.charts?.byService || []) : (metrics?.charts?.byPlan || [])}
                 totalCount={filteredData.length}
-                onSelectPlan={(plan) => handleFilterChange("plans" as any, plan)}
-                selectedPlan={filters.plans?.[0]}
+                onSelectPlan={isYear2025 ? undefined : (plan) => handleFilterChange("plans" as any, plan)}
+                selectedPlan={isYear2025 ? undefined : filters.plans?.[0]}
               />
             </div>
           </section>
