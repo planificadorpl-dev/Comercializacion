@@ -49,6 +49,7 @@ export function getCurrentSpanishMonth(): string {
 }
 
 const INITIAL_FILTERS: FilterState = {
+  year: "2026",
   advisors: [],
   zones: [],
   statuses: [],
@@ -241,7 +242,9 @@ export default function DashboardPage() {
 
   // Filter Logic for Cuadro Diario without month and without date (used for trend charts)
   const filteredDataWithoutMonthOrDate = useMemo(() => {
+    const activeYear = filters.year || "2026";
     return rawData.filter((item) => {
+      const matchYear = activeYear === "ALL" || (item.fecha || "").startsWith(activeYear);
       const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
       const matchZone = isZoneMatched(item.zona);
       const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
@@ -254,6 +257,7 @@ export default function DashboardPage() {
       const matchOficina = filters.oficinas.length === 0 || filters.oficinas.includes(item.oficina);
 
       return (
+        matchYear &&
         matchAdvisor &&
         matchZone &&
         matchStatus &&
@@ -263,11 +267,13 @@ export default function DashboardPage() {
         matchOficina
       );
     });
-  }, [rawData, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.technicians, filters.oficinas]);
+  }, [rawData, filters.year, filters.advisors, filters.zones, filters.statuses, filters.sectors, filters.plans, filters.technicians, filters.oficinas]);
 
   // Filter Logic for Cuadro Diario (Instalaciones Realizadas)
   const filteredDataWithoutMonth = useMemo(() => {
+    const activeYear = filters.year || "2026";
     return rawData.filter((item) => {
+      const matchYear = activeYear === "ALL" || (item.fecha || "").startsWith(activeYear);
       const matchAdvisor = filters.advisors.length === 0 || filters.advisors.includes(item.asesor);
       const matchZone = isZoneMatched(item.zona);
       const matchStatus = filters.statuses.length === 0 || filters.statuses.includes(item.estatus);
@@ -284,6 +290,7 @@ export default function DashboardPage() {
       const matchDateTo = !filters.dateTo || item.fecha <= filters.dateTo;
 
       return (
+        matchYear &&
         matchAdvisor &&
         matchZone &&
         matchStatus &&
@@ -651,6 +658,10 @@ export default function DashboardPage() {
 
 
   const handleFilterChange = (type: keyof FilterState, value: string) => {
+    if (type === "year") {
+      setFilters((prev) => ({ ...prev, year: value }));
+      return;
+    }
     const normalizedValue = type === "zones" ? formatProperCase(value) : value;
     setFilters((prev) => {
       const rawCurrent = (prev as any)[type];

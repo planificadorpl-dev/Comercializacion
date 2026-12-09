@@ -5,6 +5,7 @@ import { Search, Calendar, FilterX, RotateCcw, X } from "lucide-react";
 import { cn, formatProperCase } from "@/lib/utils";
 
 export interface FilterState {
+  year?: string;
   advisors: string[];
   zones: string[];
   statuses: string[];
@@ -303,6 +304,26 @@ export function FilterCommandBar({
 
       {/* Date Filter Trigger */}
       <div className="relative shrink-0" ref={datePickerRef}>
+        {/* Minimalist Year Switcher */}
+        <div className="flex items-center gap-2 text-xs shrink-0 pr-1">
+          {(["2026", "2025", "ALL"] as const).map((yr) => {
+            const active = (currentFilters.year || "2026") === yr;
+            return (
+              <button
+                key={yr}
+                type="button"
+                onClick={() => onFilterChange("year", yr)}
+                className={cn(
+                  "transition-colors cursor-pointer",
+                  active ? "text-neutral-900 font-medium" : "text-neutral-400 hover:text-neutral-700"
+                )}
+              >
+                {yr === "ALL" ? "Todos" : yr}
+              </button>
+            );
+          })}
+        </div>
+
         <button
           type="button"
           onClick={() => setShowDatePicker(!showDatePicker)}
