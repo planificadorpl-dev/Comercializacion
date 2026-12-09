@@ -85,7 +85,6 @@ export default function DashboardPage() {
   const [comparisonModalOpen, setComparisonModalOpen] = useState(false);
   const [isTrendExpanded, setIsTrendExpanded] = useState(false);
   const [trendViewMode, setTrendViewMode] = useState<"monthly" | "daily" | "mtdComparison" | "yoyComparison">("monthly");
-  const [dashboardTab, setDashboardTab] = useState<"resumen" | "asesores" | "comparativo">("resumen");
   const [activeSection, setActiveSection] = useState("principal");
   const [advisorConfigOpen, setAdvisorConfigOpen] = useState(false);
   const [configInitialTab, setConfigInitialTab] = useState<PersonnelTab>("asesores");
@@ -1462,31 +1461,11 @@ export default function DashboardPage() {
             <SidebarOpenButton />
           </div>
 
-          {/* Right: Minimalist Page Switcher & Sincronizar Button */}
-          <div className="flex items-center gap-3 sm:gap-5">
-            <nav className="flex items-center gap-3 sm:gap-4 text-xs font-sans">
-              {(
-                [
-                  { id: "resumen", label: "Resumen" },
-                  { id: "asesores", label: "Asesores" },
-                  { id: "comparativo", label: "Comparativo 2025–2026" },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setDashboardTab(tab.id)}
-                  className={cn(
-                    "py-1 transition-colors cursor-pointer whitespace-nowrap",
-                    dashboardTab === tab.id
-                      ? "text-neutral-950 font-semibold underline decoration-neutral-900 underline-offset-4"
-                      : "text-neutral-400 hover:text-neutral-800"
-                  )}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </nav>
+          {/* Right: Panel Title & Sincronizar Button */}
+          <div className="flex items-center gap-1 sm:gap-2">
+            <span className="text-xs sm:text-sm font-normal text-neutral-700 tracking-tight font-sans">
+              Página principal
+            </span>
             <button
               onClick={() => loadData(true)}
               disabled={refreshing || loading}
@@ -1503,12 +1482,6 @@ export default function DashboardPage() {
 
         {/* MAIN DASHBOARD CONTENT WRAPPER */}
         <div className="p-3 sm:p-6 pb-20 xl:pb-6 max-w-[1750px] w-full mx-auto space-y-3 sm:space-y-4">
-          {dashboardTab === "asesores" ? (
-            <AdvisorsAnalyticsView rawData={rawData} />
-          ) : dashboardTab === "comparativo" ? (
-            <YoYComparisonView rawData={rawData} />
-          ) : (
-            <>
           {/* Dashboard Control & Filter Bar */}
           <div className="w-full pb-2 border-b border-neutral-100">
             <FilterCommandBar
@@ -1926,8 +1899,22 @@ export default function DashboardPage() {
               />
             </div>
           </section>
-            </>
-          )}
+
+          {/* HORIZONTAL REFERENCE LINE (Feathered at ends) */}
+          <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-neutral-300 to-transparent my-2" />
+
+          {/* ROW 3: ASESORES (COMPARATIVO POR MES, ANUAL, 25-26 Y ZONA-SECTOR) */}
+          <section className="pt-2">
+            <AdvisorsAnalyticsView rawData={rawData} />
+          </section>
+
+          {/* HORIZONTAL REFERENCE LINE (Feathered at ends) */}
+          <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-neutral-300 to-transparent my-2" />
+
+          {/* ROW 4: COMPARATIVO INTERANUAL 2025 – 2026 Y POR ZONA */}
+          <section className="pt-2">
+            <YoYComparisonView rawData={rawData} />
+          </section>
         </div>
       </main>
 

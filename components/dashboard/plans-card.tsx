@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
-import { cn, formatNumber, formatProperCase } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 
 interface PlanItem {
   name: string;
@@ -20,14 +19,20 @@ interface PlansCardProps {
   className?: string;
 }
 
-const DONUT_COLORS = [
-  "#09090B", // Dominant / Primary - Dark
-  "#27272A",
-  "#52525B",
-  "#71717A",
-  "#A1A1AA",
-  "#D4D4D8",
-];
+const ELEVEN_MASK_FADE: React.CSSProperties = {
+  maskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
+  WebkitMaskImage: "linear-gradient(to bottom, #000000 0%, #000000 60%, rgba(0,0,0,0.42) 84%, transparent 100%)",
+};
+
+const ELEVEN_BAR_GRAY: React.CSSProperties = {
+  ...ELEVEN_MASK_FADE,
+  background: "linear-gradient(180deg, #CFCFD4 0%, #DCDCE1 100%)",
+};
+
+const ELEVEN_BAR_CORAL: React.CSSProperties = {
+  ...ELEVEN_MASK_FADE,
+  background: "linear-gradient(128deg, #D94E28 0%, #E6653D 34%, #F39776 52%, #DC542E 74%, #EA7A57 100%)",
+};
 
 export function PlansCard({
   title = "Planes Contratados",
@@ -75,62 +80,55 @@ export function PlansCard({
         </div>
         <p className="text-[11px] font-mono text-neutral-500 mb-2">{subtitle}</p>
 
-        {/* Minimalist Donut Chart with Center KPI */}
-        <div className="relative w-full min-w-0 h-32 flex items-center justify-center my-1 overflow-hidden">
+        {/* ElevenLabs Silk-Fade Bars (replaces Donut) */}
+        <div className="w-full my-2">
           {topPlans.length > 0 ? (
-            <>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={topPlans}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={36}
-                    outerRadius={52}
-                    paddingAngle={3}
-                    stroke="#ffffff"
-                    strokeWidth={2}
-                    onClick={(entry) => {
-                      if (entry?.name && onSelectPlan) {
-                        onSelectPlan(entry.name);
-                      }
-                    }}
-                  >
-                    {topPlans.map((_, idx) => (
-                      <Cell
-                        key={`plan-cell-${idx}`}
-                        fill={DONUT_COLORS[idx % DONUT_COLORS.length]}
-                        opacity={
-                          hoveredIndex !== null && hoveredIndex !== idx ? 0.45 : 1
-                        }
-                        className="transition-opacity duration-200 cursor-pointer"
+            (() => {
+              const maxVal = Math.max(...topPlans.map((p) => p.value), 1);
+              return (
+                <div className="h-32 w-full pt-4 flex items-end justify-between gap-2 px-1">
+                  {topPlans.map((item, idx) => {
+                    const heightPct = Math.max(16, Math.round((item.value / maxVal) * 86));
+                    const isFirst = idx === 0;
+                    const isSelected = selectedPlan === item.name;
+                    const isHovered = hoveredIndex === idx;
+                    return (
+                      <div
+                        key={item.name}
+                        onClick={() => onSelectPlan && onSelectPlan(item.name)}
                         onMouseEnter={() => setHoveredIndex(idx)}
                         onMouseLeave={() => setHoveredIndex(null)}
-                      />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-
-              {/* Dynamic Center Label */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center select-none z-0">
-                <span className="text-[10px] font-mono text-neutral-400 uppercase tracking-wider leading-none">
-                  {activeItem ? activeItem.percentage + "%" : "Total"}
-                </span>
-                <span className="text-xs font-bold font-mono text-neutral-900 tracking-tight leading-tight mt-0.5">
-                  {formatNumber(activeItem ? activeItem.value : total)}
-                </span>
-                {activeItem && (
-                  <span className="text-[9px] font-sans text-neutral-500 truncate max-w-[70px] leading-tight">
-                    {formatProperCase(activeItem.name)}
-                  </span>
-                )}
-              </div>
-            </>
+                        className="flex-1 h-full flex flex-col items-center justify-end gap-1 cursor-pointer group min-w-0"
+                      >
+                        <span
+                          className={cn(
+                            "text-[9px] font-mono leading-none whitespace-nowrap",
+                            isFirst || isSelected ? "text-[#D94E28] font-bold" : "text-neutral-500"
+                          )}
+                        >
+                          {item.percentage}%
+                        </span>
+                        <div
+                          className={cn(
+                            "w-full max-w-[34px] rounded-t-[6px] transition-all duration-200",
+                            isHovered && "brightness-95"
+                          )}
+                          style={{
+                            ...(isFirst || isSelected ? ELEVEN_BAR_CORAL : ELEVEN_BAR_GRAY),
+                            height: `${heightPct}%`,
+                          }}
+                        />
+                        <span className="text-[9px] font-mono text-neutral-500 truncate w-full text-center leading-tight">
+                          {item.name}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()
           ) : (
-            <div className="h-full flex items-center justify-center text-xs font-mono text-neutral-400">
+            <div className="h-32 flex items-center justify-center text-xs font-mono text-neutral-400">
               Sin datos
             </div>
           )}
@@ -153,15 +151,16 @@ export function PlansCard({
                   isHovered
                     ? "bg-neutral-100 text-neutral-900"
                     : isSelected
-                    ? "bg-neutral-100 text-neutral-900 ring-1 ring-neutral-900 font-semibold"
+                    ? "bg-neutral-100 text-neutral-900 font-semibold"
                     : "hover:bg-neutral-50 text-neutral-600"
                 )}
-                title={`Filtrar por plan: ${item.name}`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: DONUT_COLORS[idx % DONUT_COLORS.length] }}
+                    className={cn(
+                      "w-2 h-2 rounded-xs shrink-0",
+                      idx === 0 || isSelected ? "bg-[#D94E28]" : "bg-[#CFCFD4]"
+                    )}
                   />
                   <span className="truncate text-neutral-800 font-medium">
                     {item.name}
