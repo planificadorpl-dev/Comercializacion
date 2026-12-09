@@ -371,8 +371,6 @@ export function DayByDayComparisonCard({
               return (
                 <div
                   key={row.day}
-                  onMouseEnter={() => setHoveredDay(row.day)}
-                  onMouseLeave={() => setHoveredDay(null)}
                   onClick={() => {
                     if (onSelectDate) {
                       onSelectDate(isSelected ? "" : row.dateStrB);
@@ -380,48 +378,40 @@ export function DayByDayComparisonCard({
                   }}
                   className="flex flex-col items-center gap-1.5 group cursor-pointer h-full justify-end relative flex-1 min-w-0 max-w-[40px] mx-[1px]"
                 >
-                  {isHovered && (
-                    <div className={cn(
-                      "absolute top-0 bg-neutral-950 text-white font-mono text-[10px] px-2.5 py-1.5 rounded shadow-xl pointer-events-none whitespace-nowrap z-40 flex flex-col gap-0.5",
-                      tooltipPosClass
-                    )}>
-                      <span className="text-neutral-300 text-[9px]">
-                        Día {String(row.day).padStart(2, "0")} {isCumulative ? "(acumulado)" : "(diario)"}
-                      </span>
-                      <div className="flex items-center gap-2.5">
-                        <span>
-                          {monthB.slice(0, 3)}: <strong>{formatNumber(valB)}</strong>
-                        </span>
-                        <span className="text-neutral-400">
-                          {monthA.slice(0, 3)}: {formatNumber(valA)}
-                        </span>
-                        <span className={diffVal >= 0 ? "text-emerald-300" : "text-neutral-400"}>
-                          {diffVal > 0 ? `+${formatNumber(diffVal)}` : formatNumber(diffVal)}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
                   <div className="w-full h-full flex items-end justify-center gap-[2px] sm:gap-1">
                     {/* Month A (Base) Silver-Fade Bar */}
-                    {valA > 0 ? (
-                      <div
-                        style={{ ...ELEVEN_BAR_GRAY, height: `${heightA}%` }}
-                        className="flex-1 max-w-[12px] rounded-t-[4px] sm:rounded-t-[5px] transition-all duration-200 group-hover:brightness-95"
-                      />
-                    ) : (
-                      <div className="flex-1 max-w-[12px] h-[2px] bg-neutral-200/70 rounded-xs" />
-                    )}
+                    <div className="flex flex-col items-center justify-end h-full flex-1 max-w-[12px]">
+                      {valA > 0 && (
+                        <span className="text-[7px] sm:text-[8px] font-mono text-neutral-400 leading-none mb-1 hidden sm:block">
+                          {valA}
+                        </span>
+                      )}
+                      {valA > 0 ? (
+                        <div
+                          style={{ ...ELEVEN_BAR_GRAY, height: `${heightA}%` }}
+                          className="w-full rounded-t-[4px] sm:rounded-t-[5px] transition-all duration-200 group-hover:brightness-95"
+                        />
+                      ) : (
+                        <div className="w-full h-[2px] bg-neutral-200/70 rounded-xs" />
+                      )}
+                    </div>
 
                     {/* Month B (Actual) Coral-Silk Fade Bar */}
-                    {valB > 0 ? (
-                      <div
-                        style={{ ...ELEVEN_BAR_CORAL, height: `${heightB}%` }}
-                        className="flex-1 max-w-[12px] rounded-t-[4px] sm:rounded-t-[5px] transition-all duration-200 group-hover:brightness-95"
-                      />
-                    ) : (
-                      <div className="flex-1 max-w-[12px] h-[2px] bg-neutral-200/70 rounded-xs" />
-                    )}
+                    <div className="flex flex-col items-center justify-end h-full flex-1 max-w-[12px]">
+                      {valB > 0 && (
+                        <span className="text-[7px] sm:text-[8px] font-mono font-semibold text-[#D94E28] leading-none mb-1 hidden sm:block">
+                          {valB}
+                        </span>
+                      )}
+                      {valB > 0 ? (
+                        <div
+                          style={{ ...ELEVEN_BAR_CORAL, height: `${heightB}%` }}
+                          className="w-full rounded-t-[4px] sm:rounded-t-[5px] transition-all duration-200 group-hover:brightness-95"
+                        />
+                      ) : (
+                        <div className="w-full h-[2px] bg-neutral-200/70 rounded-xs" />
+                      )}
+                    </div>
                   </div>
 
                   {/* X-Axis Day Label */}

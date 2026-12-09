@@ -415,38 +415,33 @@ export function SalesTrendBarChart({
                       <div
                         key={d.name}
                         onClick={() => onSelectMonth && onSelectMonth(isSelected ? "" : d.name)}
-                        onMouseEnter={() => setHoveredIdx(index)}
-                        onMouseLeave={() => setHoveredIdx(null)}
-                        className="flex flex-col items-center gap-2 group cursor-pointer h-full justify-end relative flex-1 max-w-[64px] mx-0.5"
+                        className="flex flex-col items-center gap-1.5 group cursor-pointer h-full justify-end relative flex-1 max-w-[64px] mx-0.5"
                       >
-                        {hoveredIdx === index && (
-                          <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-neutral-950 text-white font-mono text-[10px] px-2.5 py-1.5 rounded shadow-xl pointer-events-none whitespace-nowrap z-30 flex flex-col gap-0.5">
-                            <span className="text-neutral-300 text-[9px]">
-                              {d.name}{d.isPartial2026 && d.maxDay2026 ? ` (corte d.${d.maxDay2026})` : ""}
-                            </span>
-                            <div className="flex items-center gap-2">
-                              <span>’26: <strong>{formatNumber(d.value2026)}</strong></span>
-                              <span className="text-neutral-400">’25: {formatNumber(base25)}{d.isPartial2026 ? `/${formatNumber(d.value2025)}` : ""}</span>
-                              {base25 > 0 && d.value2026 > 0 && (
-                                <span className={diff >= 0 ? "text-emerald-300" : "text-neutral-400"}>
-                                  {diff >= 0 ? `+${pct.toFixed(1)}%` : `${pct.toFixed(1)}%`}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        )}
-
                         <div className="w-full h-full flex items-end justify-center gap-[3px] sm:gap-1">
                           {/* 2025 ElevenLabs Silver-Fade Bar */}
-                          <div
-                            className="w-2.5 sm:w-3.5 md:w-4 rounded-t-[5px] transition-all duration-300 group-hover:brightness-95"
-                            style={{ ...ELEVEN_BAR_GRAY, height: `${h25}%` }}
-                          />
+                          <div className="flex flex-col items-center justify-end h-full w-2.5 sm:w-3.5 md:w-4">
+                            {d.value2025 > 0 && (
+                              <span className="text-[7px] sm:text-[9px] font-mono text-neutral-400 mb-1 leading-none hidden sm:block">
+                                {formatNumber(d.value2025)}
+                              </span>
+                            )}
+                            <div
+                              className="w-full rounded-t-[5px] transition-all duration-300 group-hover:brightness-95"
+                              style={{ ...ELEVEN_BAR_GRAY, height: `${h25}%` }}
+                            />
+                          </div>
                           {/* 2026 ElevenLabs Coral-Silk Fade Bar */}
-                          <div
-                            className="w-2.5 sm:w-3.5 md:w-4 rounded-t-[5px] transition-all duration-300 group-hover:brightness-95"
-                            style={{ ...ELEVEN_BAR_CORAL, height: `${h26}%` }}
-                          />
+                          <div className="flex flex-col items-center justify-end h-full w-2.5 sm:w-3.5 md:w-4">
+                            {d.value2026 > 0 && (
+                              <span className="text-[7px] sm:text-[9px] font-mono font-semibold text-[#D94E28] mb-1 leading-none">
+                                {formatNumber(d.value2026)}
+                              </span>
+                            )}
+                            <div
+                              className="w-full rounded-t-[5px] transition-all duration-300 group-hover:brightness-95"
+                              style={{ ...ELEVEN_BAR_CORAL, height: `${h26}%` }}
+                            />
+                          </div>
                         </div>
 
                         <span
@@ -551,37 +546,27 @@ export function SalesTrendBarChart({
                   <div
                     key={index}
                     onClick={() => handleMonthBarClick(d.name)}
-                    onMouseEnter={() => setHoveredIdx(index)}
-                    onMouseLeave={() => setHoveredIdx(null)}
-                    className="flex flex-col items-center gap-2 group cursor-pointer h-full justify-end relative flex-1 max-w-[60px] mx-0.5 sm:mx-1 transition-transform duration-200 hover:-translate-y-0.5"
-                    title={`Ver desglose día por día de ${d.name}`}
+                    className="flex flex-col items-center gap-1.5 group cursor-pointer h-full justify-end relative flex-1 max-w-[60px] mx-0.5 sm:mx-1 transition-transform duration-200 hover:-translate-y-0.5"
+                    aria-label={`Ver desglose día por día de ${d.name}: ${formatNumber(d.value)}`}
                   >
-                    {/* Mobile peak value above narrow bar */}
-                    {isPeak && (
-                      <div className="sm:hidden absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] font-mono font-semibold text-[#D94E28] whitespace-nowrap z-20">
-                        {formatNumber(d.value)}
-                      </div>
-                    )}
-
-                    {/* Hover tooltip */}
-                    {hoveredIdx === index && (
-                      <div className="absolute -top-7 left-1/2 -translate-x-1/2 text-[10px] font-mono text-white bg-neutral-950 px-2 py-0.5 rounded shadow-md pointer-events-none whitespace-nowrap z-30">
-                        {formatNumber(d.value)}
-                        {typeof d.subValue === "number" && d.subValue > 0 ? ` · ’25: ${formatNumber(d.subValue)}` : ""}
-                      </div>
-                    )}
+                    {/* Value directly above every bar */}
+                    <span
+                      className={cn(
+                        "text-[9px] sm:text-[10px] font-mono leading-none whitespace-nowrap",
+                        isPeak
+                          ? "text-[#D94E28] font-bold"
+                          : isSelected
+                          ? "text-neutral-950 font-semibold"
+                          : "text-neutral-500 font-medium"
+                      )}
+                    >
+                      {formatNumber(d.value)}
+                    </span>
 
                     <div
-                      className="w-6 sm:w-9 md:w-11 rounded-t-[7px] transition-all duration-300 group-hover:brightness-95 relative flex items-start justify-center pt-1.5"
+                      className="w-6 sm:w-9 md:w-11 rounded-t-[7px] transition-all duration-300 group-hover:brightness-95 relative"
                       style={{ ...barStyle, height: `${heightPct}%` }}
-                    >
-                      {/* ElevenLabs Inner Frosted Capsule inside Peak Bar */}
-                      {isPeak && (
-                        <span className="hidden sm:inline-block bg-black/20 text-white/95 font-mono text-[9px] md:text-[10px] px-1.5 py-0.5 rounded-full leading-none tracking-tight">
-                          {formatNumber(d.value)}
-                        </span>
-                      )}
-                    </div>
+                    />
 
                     <span
                       className={cn(
@@ -744,41 +729,19 @@ export function SalesTrendBarChart({
                         : `Día ${dayPoint.day}: Sin instalaciones registradas`
                     }
                   >
-                    {/* Peak Highlight Badge */}
-                    {isPeak && !isDaySelected && (
-                      <div className="mb-0.5 text-[#D94E28] font-mono font-bold text-[9px] sm:text-[10px] whitespace-nowrap tracking-tight z-20">
+                    {/* Value directly above every active bar (zero floating hover box) */}
+                    {dayPoint.value > 0 && !dayPoint.isFuture && (
+                      <span
+                        className={cn(
+                          "font-mono leading-none whitespace-nowrap text-[8px] sm:text-[9px]",
+                          isPeak || isDaySelected
+                            ? "text-[#D94E28] font-bold"
+                            : "text-neutral-500 font-medium hidden sm:block",
+                          (isPeak || isDaySelected) && "block"
+                        )}
+                      >
                         {dayPoint.value}
-                      </div>
-                    )}
-
-                    {/* Selected Day Badge */}
-                    {isDaySelected && (
-                      <div className="mb-0.5 bg-[#D94E28] text-white font-mono text-[9px] px-1.5 py-0.5 rounded-full shadow-sm whitespace-nowrap tracking-tight z-20">
-                        {dayPoint.value}
-                      </div>
-                    )}
-
-                    {/* Telemetry Hover Tooltip (never clipped) */}
-                    {hoveredDayIdx === index && dayPoint.value > 0 && (
-                      <div className={cn(
-                        "absolute top-0 bg-neutral-950 text-white font-mono text-[10px] px-2.5 py-1.5 rounded shadow-xl pointer-events-none whitespace-nowrap z-40 flex flex-col gap-0.5",
-                        tooltipPosClass
-                      )}>
-                        <div className="flex items-center gap-1.5 text-neutral-300 text-[9px]">
-                          <span>{dayPoint.dayName}</span>
-                          <span>•</span>
-                          <span>{dayPoint.dateStr}</span>
-                        </div>
-                        <div className="font-bold text-white text-[11px] flex items-center gap-1">
-                          <span>{formatNumber(dayPoint.value)} inst.</span>
-                          <span className={cn(
-                            "text-[9px] font-normal px-1 rounded",
-                            dayPoint.deltaVsAvgPercent >= 0 ? "text-emerald-300" : "text-neutral-400"
-                          )}>
-                            {dayPoint.deltaVsAvgPercent >= 0 ? `+${dayPoint.deltaVsAvgPercent}%` : `${dayPoint.deltaVsAvgPercent}%`}
-                          </span>
-                        </div>
-                      </div>
+                      </span>
                     )}
 
                     {/* Bar representation */}
